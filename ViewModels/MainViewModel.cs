@@ -61,6 +61,11 @@ public partial class MainViewModel : ViewModelBase
     public ObservableCollection<CartItem> CartItems { get; } = new();
     public ObservableCollection<Sale> SalesHistory { get; } = new();
 
+        // --- Hold & Recall Bill State ---
+    [ObservableProperty] private bool _isHeldBillsOpen;
+    [ObservableProperty] private int _heldBillsCount;
+    public ObservableCollection<HeldBill> HeldBills { get; } = new();
+
     // --- Inventory State ---
     [ObservableProperty] private string _inventorySearchText = string.Empty;
     [ObservableProperty] private int _editingProductId;
@@ -334,6 +339,83 @@ public partial class MainViewModel : ViewModelBase
         RecalculateTotal();
         StatusMessage = "Bill cleared. Ready for next customer.";
     }
+
+    [RelayCommand]
+private void HoldBill()
+{
+    if (CartItems.Count == 0)
+    {
+        StatusMessage = "⚠️ Hold කරන්න බඩු මුකුත් Bill එකේ නෑ!";
+        return;
+    }
+
+    var held = new HeldBill
+    {
+        HoldId = $"HOLD-{DateTime.Now:HHmmss}",
+        HoldTime = DateTime.Now,
+        DiscountInput = DiscountInput,
+        Items = CartItems.ToList()
+    };
+
+    HeldBills.Insert(0, held);
+    HeldBillsCount = HeldBills.Count;
+
+    CartItems.Clear();
+    DiscountInput = "0";
+    PaidInput = string.Empty;
+    RecalculateTotal();
+
+    StatusMessage = $"⏸ Bill Held ({held.HoldId}). Ready for next customer.";
+}
+
+[RelayCommand]
+private void OpenHeldBills()
+{
+    if (HeldBills.Count == 0)
+    {
+        StatusMessage = "ℹ️ දැනට Hold කරපු Bills මුකුත් නෑ.";
+        return;
+    }
+    IsHeldBillsOpen = true;
+}
+
+[RelayCommand]
+private void CloseHeldBills() => IsHeldBillsOpen = false;
+
+[RelayCommand]
+private void RecallBill(HeldBill held)
+{
+    if (held == null) return;
+
+    if (CartItems.Count > 0)
+    {
+        StatusMessage = "⚠️ දැනට තියෙන Bill එක Clear හෝ Hold කරලා ඉන්න!";
+        IsHeldBillsOpen = false;
+        return;
+    }
+
+    CartItems.Clear();
+    foreach (var item in held.Items) CartItems.Add(item);
+
+    DiscountInput = held.DiscountInput;
+    PaidInput = string.Empty;
+    RecalculateTotal();
+
+    HeldBills.Remove(held);
+    HeldBillsCount = HeldBills.Count;
+    IsHeldBillsOpen = false;
+
+    StatusMessage = $"📂 Recalled Bill: {held.HoldId}";
+}
+
+[RelayCommand]
+private void DeleteHeldBill(HeldBill held)
+{
+    if (held == null) return;
+    HeldBills.Remove(held);
+    HeldBillsCount = HeldBills.Count;
+    if (HeldBills.Count == 0) IsHeldBillsOpen = false;
+}
 
     [RelayCommand]
     private void CompleteSale()
