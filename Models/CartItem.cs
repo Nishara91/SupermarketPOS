@@ -11,7 +11,7 @@ public partial class CartItem : ObservableObject
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(LineTotal))]
-    private int _quantity = 1;
+    private decimal _quantity = 1;
 
     public decimal LineTotal => UnitPrice * Quantity;
 }
