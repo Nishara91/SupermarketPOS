@@ -23,18 +23,23 @@
                             HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Padding="14,12" CornerRadius="8" Background="Transparent" Foreground="#F8FAFC" FontSize="14"/>
                     <Button Content="🛒  POS Billing" Command="{Binding NavigateCommand}" CommandParameter="POS"
                             HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Padding="14,12" CornerRadius="8" Background="#2563EB" Foreground="White" FontWeight="SemiBold" FontSize="14"/>
-                    <Button Content="📦  Inventory" Command="{Binding NavigateCommand}" CommandParameter="Inventory"
+                    <Button Content="📦  Inventory" IsVisible="{Binding IsAdmin}" Command="{Binding NavigateCommand}" CommandParameter="Inventory"
                             HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Padding="14,12" CornerRadius="8" Background="Transparent" Foreground="#F8FAFC" FontSize="14"/>
                     <Button Content="🧾  Sales History" Command="{Binding NavigateCommand}" CommandParameter="Sales"
                             HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Padding="14,12" CornerRadius="8" Background="Transparent" Foreground="#F8FAFC" FontSize="14"/>
-                    <Button Content="📈  Reports" Command="{Binding NavigateCommand}" CommandParameter="Reports"
+                    <Button Content="📈  Reports" IsVisible="{Binding IsAdmin}" Command="{Binding NavigateCommand}" CommandParameter="Reports"
                             HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Padding="14,12" CornerRadius="8" Background="Transparent" Foreground="#F8FAFC" FontSize="14"/>
                 </StackPanel>
 
                 <Border Grid.Row="2" Background="#0F172A" CornerRadius="8" Padding="12">
-                    <StackPanel Spacing="2">
-                        <TextBlock Text="Store Manager" FontWeight="SemiBold" Foreground="#F8FAFC" FontSize="13"/>
-                        <TextBlock Text="Role: Admin • Online" Foreground="#22C55E" FontSize="11"/>
+                    <StackPanel Spacing="8">
+                        <StackPanel Spacing="2">
+                            <TextBlock Text="{Binding CurrentUserName}" FontWeight="SemiBold" Foreground="#F8FAFC" FontSize="13"/>
+                            <TextBlock Text="{Binding CurrentUserRole, StringFormat='Role: {0} • Online'}" Foreground="#22C55E" FontSize="11"/>
+                        </StackPanel>
+                        <Button Content="🚪 Logout" Command="{Binding LogoutCommand}"
+                                HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"
+                                Padding="8,6" Background="#334155" Foreground="#F8FAFC" FontSize="12" CornerRadius="6"/>
                     </StackPanel>
                 </Border>
             </Grid>
@@ -219,8 +224,7 @@
                 </Grid>
             </Border>
 
-            <!-- PLACEHOLDERS FOR PHASE 3 & 4 -->
-<!-- PAGE 4: INVENTORY MANAGEMENT -->
+            <!-- PAGE 4: INVENTORY MANAGEMENT -->
             <Grid Grid.Row="1" IsVisible="{Binding IsInventoryVisible}" ColumnDefinitions="*,340" Margin="20" ColumnSpacing="16">
                 
                 <!-- LEFT: Search & Products Table -->
@@ -323,8 +327,101 @@
                     </ScrollViewer>
                 </Border>
             </Grid>
-                        <TextBlock Grid.Row="1" IsVisible="{Binding IsReportsVisible}" Text="📈 Analytics &amp; Reports — Coming in Phase 4" HorizontalAlignment="Center" VerticalAlignment="Center" FontSize="18" Foreground="#94A3B8"/>
+
+            <!-- PAGE 5: ANALYTICS & PROFIT REPORTS -->
+            <Grid Grid.Row="1" IsVisible="{Binding IsReportsVisible}" RowDefinitions="Auto,*,Auto" Margin="24" RowSpacing="18">
+                <Grid Grid.Row="0" ColumnDefinitions="*,*,*" ColumnSpacing="16">
+                    <Border Grid.Column="0" Background="#1E293B" CornerRadius="10" Padding="20" BorderBrush="#334155" BorderThickness="1">
+                        <StackPanel Spacing="6">
+                            <TextBlock Text="Total Revenue" Foreground="#94A3B8" FontSize="13"/>
+                            <TextBlock Text="{Binding ReportTotalRevenue, StringFormat='Rs. {0:N2}'}" FontSize="26" FontWeight="Bold" Foreground="#38BDF8"/>
+                        </StackPanel>
+                    </Border>
+                    <Border Grid.Column="1" Background="#1E293B" CornerRadius="10" Padding="20" BorderBrush="#334155" BorderThickness="1">
+                        <StackPanel Spacing="6">
+                            <TextBlock Text="Net Profit" Foreground="#94A3B8" FontSize="13"/>
+                            <TextBlock Text="{Binding ReportNetProfit, StringFormat='Rs. {0:N2}'}" FontSize="26" FontWeight="Bold" Foreground="#22C55E"/>
+                        </StackPanel>
+                    </Border>
+                    <Border Grid.Column="2" Background="#1E293B" CornerRadius="10" Padding="20" BorderBrush="#334155" BorderThickness="1">
+                        <StackPanel Spacing="6">
+                            <TextBlock Text="Total Invoices" Foreground="#94A3B8" FontSize="13"/>
+                            <TextBlock Text="{Binding ReportTotalInvoices}" FontSize="26" FontWeight="Bold" Foreground="#FACC15"/>
+                        </StackPanel>
+                    </Border>
+                </Grid>
+
+                <Border Grid.Row="1" Background="#1E293B" BorderBrush="#334155" BorderThickness="1" CornerRadius="10" Padding="16">
+                    <Grid RowDefinitions="Auto,Auto,*">
+                        <TextBlock Grid.Row="0" Text="🏆 Top Selling Products" FontSize="16" FontWeight="Bold" Margin="0,0,0,12"/>
+                        <Grid Grid.Row="1" ColumnDefinitions="*,120,160" Margin="10,0,10,8">
+                            <TextBlock Grid.Column="0" Text="Product Name" FontWeight="Bold" Foreground="#94A3B8"/>
+                            <TextBlock Grid.Column="1" Text="Qty Sold" FontWeight="Bold" Foreground="#94A3B8" HorizontalAlignment="Center"/>
+                            <TextBlock Grid.Column="2" Text="Revenue (Rs.)" FontWeight="Bold" Foreground="#94A3B8" HorizontalAlignment="Right"/>
+                        </Grid>
+                        <ListBox Grid.Row="2" ItemsSource="{Binding TopSellingProducts}" Background="Transparent">
+                            <ListBox.Styles>
+                                <Style Selector="ListBoxItem">
+                                    <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+                                    <Setter Property="Padding" Value="10,6"/>
+                                </Style>
+                            </ListBox.Styles>
+                            <ListBox.ItemTemplate>
+                                <DataTemplate>
+                                    <Grid ColumnDefinitions="*,120,160">
+                                        <TextBlock Grid.Column="0" Text="{Binding ProductName}" FontWeight="SemiBold"/>
+                                        <TextBlock Grid.Column="1" Text="{Binding TotalQty}" HorizontalAlignment="Center"/>
+                                        <TextBlock Grid.Column="2" Text="{Binding TotalRevenue, StringFormat='{}{0:N2}'}" FontWeight="Bold" Foreground="#22C55E" HorizontalAlignment="Right"/>
+                                    </Grid>
+                                </DataTemplate>
+                            </ListBox.ItemTemplate>
+                        </ListBox>
+                    </Grid>
+                </Border>
+
+                <Grid Grid.Row="2" ColumnDefinitions="*,Auto">
+                    <TextBlock Grid.Column="0" Text="{Binding ExportStatus}" Foreground="#22C55E" VerticalAlignment="Center" FontSize="13"/>
+                    <Button Grid.Column="1" Content="📥 Export Sales Report (CSV / Excel)" Command="{Binding ExportSalesCsvCommand}"
+                            Background="#2563EB" Foreground="White" FontWeight="Bold" Padding="18,12" CornerRadius="8"/>
+                </Grid>
+            </Grid>
 
         </Grid>
+
+        <!-- LOGIN OVERLAY SCREEN (Phase 4) -->
+        <Border Grid.ColumnSpan="2" IsVisible="{Binding !IsLoggedIn}" Background="#0F172A">
+            <Border Background="#1E293B" BorderBrush="#334155" BorderThickness="1" CornerRadius="14"
+                    Width="380" Padding="32" HorizontalAlignment="Center" VerticalAlignment="Center">
+                <StackPanel Spacing="16">
+                    <StackPanel Spacing="4" HorizontalAlignment="Center" Margin="0,0,0,8">
+                        <TextBlock Text="SUPERMARKET POS PRO" FontSize="22" FontWeight="ExtraBold" Foreground="#38BDF8" HorizontalAlignment="Center"/>
+                        <TextBlock Text="Sign in to start your shift" Foreground="#94A3B8" FontSize="13" HorizontalAlignment="Center"/>
+                    </StackPanel>
+
+                    <StackPanel Spacing="4">
+                        <TextBlock Text="Username" Foreground="#94A3B8" FontSize="12"/>
+                        <TextBox Text="{Binding LoginUsername}" PlaceholderText="admin or cashier" Padding="12"/>
+                    </StackPanel>
+
+                    <StackPanel Spacing="4">
+                        <TextBlock Text="Password" Foreground="#94A3B8" FontSize="12"/>
+                        <TextBox Text="{Binding LoginPassword}" PasswordChar="•" PlaceholderText="Enter password" Padding="12">
+                            <TextBox.KeyBindings>
+                                <KeyBinding Gesture="Enter" Command="{Binding LoginCommand}"/>
+                            </TextBox.KeyBindings>
+                        </TextBox>
+                    </StackPanel>
+
+                    <TextBlock Text="{Binding LoginError}" Foreground="#EF4444" FontSize="12" TextWrapping="Wrap"/>
+
+                    <Button Content="🔐  Sign In" Command="{Binding LoginCommand}"
+                            HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"
+                            Padding="14" Background="#2563EB" Foreground="White" FontSize="15" FontWeight="Bold" CornerRadius="8"/>
+
+                    <TextBlock Text="Admin: admin / admin123  •  Cashier: cashier / 1234" Foreground="#64748B" FontSize="11" HorizontalAlignment="Center"/>
+                </StackPanel>
+            </Border>
+        </Border>
+
     </Grid>
 </Window>

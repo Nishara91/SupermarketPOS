@@ -1,6 +1,8 @@
 using System;
 using System.Collections.ObjectModel;
+using System.IO;
 using System.Linq;
+using System.Text;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Microsoft.EntityFrameworkCore;
@@ -9,8 +11,28 @@ using SupermarketPOS.Models;
 
 namespace SupermarketPOS.ViewModels;
 
+public class TopProductReport
+{
+    public string ProductName { get; set; } = string.Empty;
+    public decimal TotalQty { get; set; }
+    public decimal TotalRevenue { get; set; }
+}
+
 public partial class MainViewModel : ViewModelBase
 {
+    // --- Login & Auth State (Phase 4) ---
+    [ObservableProperty] private bool _isLoggedIn;
+    [ObservableProperty] private string _loginUsername = string.Empty;
+    [ObservableProperty] private string _loginPassword = string.Empty;
+    [ObservableProperty] private string _loginError = string.Empty;
+    [ObservableProperty] private string _currentUserName = "Guest";
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsAdmin))]
+    private string _currentUserRole = "Cashier";
+    private int _currentUserId = 1;
+
+    public bool IsAdmin => CurrentUserRole == "Admin";
+
     // --- Navigation State ---
     [ObservableProperty] private string _currentPageTitle = "Dashboard Overview";
     [ObservableProperty] private bool _isDashboardVisible = true;
@@ -38,7 +60,7 @@ public partial class MainViewModel : ViewModelBase
     public ObservableCollection<CartItem> CartItems { get; } = new();
     public ObservableCollection<Sale> SalesHistory { get; } = new();
 
-    // --- Inventory State (Phase 3) ---
+    // --- Inventory State ---
     [ObservableProperty] private string _inventorySearchText = string.Empty;
     [ObservableProperty] private int _editingProductId;
     [ObservableProperty] private string _prodBarcode = string.Empty;
@@ -53,25 +75,66 @@ public partial class MainViewModel : ViewModelBase
     public ObservableCollection<Product> ProductsList { get; } = new();
     public ObservableCollection<Category> CategoriesList { get; } = new();
 
+    // --- Reports State (Phase 4) ---
+    [ObservableProperty] private decimal _reportTotalRevenue;
+    [ObservableProperty] private decimal _reportNetProfit;
+    [ObservableProperty] private int _reportTotalInvoices;
+    [ObservableProperty] private string _exportStatus = string.Empty;
+    public ObservableCollection<TopProductReport> TopSellingProducts { get; } = new();
+
     public MainViewModel()
     {
-        LoadDashboardStats();
         LoadCategories();
+        LoadDashboardStats();
     }
 
     partial void OnDiscountInputChanged(string value) => RecalculateTotal();
     partial void OnPaidInputChanged(string value) => RecalculateBalance();
     partial void OnInventorySearchTextChanged(string value) => LoadInventory();
 
+    // --- Auth Commands ---
+    [RelayCommand]
+    private void Login()
+    {
+        using var db = new AppDbContext();
+        db.Database.EnsureCreated();
+
+        var user = db.Users.FirstOrDefault(u =>
+            u.Username.ToLower() == LoginUsername.Trim().ToLower() &&
+            u.PasswordHash == LoginPassword.Trim());
+
+        if (user == null)
+        {
+            LoginError = "❌ Username හෝ Password වැරදියි! (Try: admin / admin123)";
+            return;
+        }
+
+        _currentUserId = user.Id;
+        CurrentUserName = user.FullName;
+        CurrentUserRole = user.Role;
+        LoginError = string.Empty;
+        LoginPassword = string.Empty;
+        IsLoggedIn = true;
+
+        Navigate(IsAdmin ? "Dashboard" : "POS");
+    }
+
+    [RelayCommand]
+    private void Logout()
+    {
+        IsLoggedIn = false;
+        LoginUsername = string.Empty;
+        LoginPassword = string.Empty;
+        CartItems.Clear();
+        RecalculateTotal();
+    }
+
     private void LoadCategories()
     {
         using var db = new AppDbContext();
         db.Database.EnsureCreated();
         CategoriesList.Clear();
-        foreach (var cat in db.Categories.ToList())
-        {
-            CategoriesList.Add(cat);
-        }
+        foreach (var cat in db.Categories.ToList()) CategoriesList.Add(cat);
         SelectedCategory = CategoriesList.FirstOrDefault();
     }
 
@@ -96,17 +159,9 @@ public partial class MainViewModel : ViewModelBase
     private void LoadSalesHistory()
     {
         using var db = new AppDbContext();
-        var sales = db.Sales
-            .Include(s => s.Items)
-            .OrderByDescending(s => s.SaleDate)
-            .Take(50)
-            .ToList();
-
+        var sales = db.Sales.Include(s => s.Items).OrderByDescending(s => s.SaleDate).Take(50).ToList();
         SalesHistory.Clear();
-        foreach (var sale in sales)
-        {
-            SalesHistory.Add(sale);
-        }
+        foreach (var sale in sales) SalesHistory.Add(sale);
     }
 
     private void LoadInventory()
@@ -121,10 +176,66 @@ public partial class MainViewModel : ViewModelBase
         }
 
         ProductsList.Clear();
-        foreach (var prod in query.OrderBy(p => p.Name).ToList())
+        foreach (var prod in query.OrderBy(p => p.Name).ToList()) ProductsList.Add(prod);
+    }
+
+    private void LoadReports()
+    {
+        using var db = new AppDbContext();
+        var sales = db.Sales.Include(s => s.Items).ToList();
+        var products = db.Products.ToDictionary(p => p.Id, p => p.CostPrice);
+
+        ReportTotalInvoices = sales.Count;
+        ReportTotalRevenue = sales.Sum(s => s.GrandTotal);
+
+        decimal totalCost = 0;
+        foreach (var sale in sales)
         {
-            ProductsList.Add(prod);
+            foreach (var item in sale.Items)
+            {
+                decimal unitCost = products.TryGetValue(item.ProductId, out var cost) ? cost : 0;
+                totalCost += unitCost * item.Quantity;
+            }
         }
+        ReportNetProfit = ReportTotalRevenue - totalCost;
+
+        var topItems = sales
+            .SelectMany(s => s.Items)
+            .GroupBy(i => i.ProductName)
+            .Select(g => new TopProductReport
+            {
+                ProductName = g.Key,
+                TotalQty = g.Sum(x => x.Quantity),
+                TotalRevenue = g.Sum(x => x.LineTotal)
+            })
+            .OrderByDescending(x => x.TotalRevenue)
+            .Take(10)
+            .ToList();
+
+        TopSellingProducts.Clear();
+        foreach (var item in topItems) TopSellingProducts.Add(item);
+        ExportStatus = string.Empty;
+    }
+
+    [RelayCommand]
+    private void ExportSalesCsv()
+    {
+        using var db = new AppDbContext();
+        var sales = db.Sales.OrderByDescending(s => s.SaleDate).ToList();
+
+        var sb = new StringBuilder();
+        sb.AppendLine("InvoiceNo,Date,PaymentMethod,SubTotal,Discount,GrandTotal");
+        foreach (var s in sales)
+        {
+            sb.AppendLine($"{s.InvoiceNo},{s.SaleDate:yyyy-MM-dd HH:mm},{s.PaymentMethod},{s.SubTotal},{s.Discount},{s.GrandTotal}");
+        }
+
+        string desktop = Environment.GetFolderPath(Environment.SpecialFolder.Desktop);
+        string fileName = $"SalesReport_{DateTime.Now:yyyyMMdd_HHmmss}.csv";
+        string fullPath = Path.Combine(desktop, fileName);
+        File.WriteAllText(fullPath, sb.ToString());
+
+        ExportStatus = $"✅ Exported to Desktop: {fileName}";
     }
 
     [RelayCommand]
@@ -149,6 +260,7 @@ public partial class MainViewModel : ViewModelBase
         if (IsDashboardVisible) LoadDashboardStats();
         if (IsInventoryVisible) LoadInventory();
         if (IsSalesVisible) LoadSalesHistory();
+        if (IsReportsVisible) LoadReports();
     }
 
     // --- POS Commands ---
@@ -168,10 +280,7 @@ public partial class MainViewModel : ViewModelBase
         }
 
         var existingItem = CartItems.FirstOrDefault(c => c.ProductId == product.Id);
-        if (existingItem != null)
-        {
-            existingItem.Quantity++;
-        }
+        if (existingItem != null) existingItem.Quantity++;
         else
         {
             CartItems.Add(new CartItem
@@ -258,7 +367,7 @@ public partial class MainViewModel : ViewModelBase
             PaidAmount = paid,
             Balance = paid - GrandTotal,
             PaymentMethod = SelectedPaymentMethod,
-            UserId = 1
+            UserId = _currentUserId
         };
 
         foreach (var item in CartItems)
@@ -289,7 +398,7 @@ public partial class MainViewModel : ViewModelBase
         StatusMessage = $"🎉 Sale Saved ({invoiceNo})! Balance: Rs. {change:N2}";
     }
 
-    // --- Inventory Commands (Phase 3) ---
+    // --- Inventory Commands ---
     [RelayCommand]
     private void SaveProduct()
     {
@@ -306,7 +415,6 @@ public partial class MainViewModel : ViewModelBase
 
         using var db = new AppDbContext();
 
-        // Duplicate barcode check
         bool barcodeExists = db.Products.Any(p => p.Barcode == ProdBarcode.Trim() && p.Id != EditingProductId);
         if (barcodeExists)
         {
@@ -316,7 +424,6 @@ public partial class MainViewModel : ViewModelBase
 
         if (EditingProductId == 0)
         {
-            // Add New Product
             db.Products.Add(new Product
             {
                 Barcode = ProdBarcode.Trim(),
@@ -331,7 +438,6 @@ public partial class MainViewModel : ViewModelBase
         }
         else
         {
-            // Update Existing Product
             var existing = db.Products.FirstOrDefault(p => p.Id == EditingProductId);
             if (existing != null)
             {
