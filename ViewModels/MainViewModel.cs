@@ -27,7 +27,6 @@ public partial class MainViewModel : ViewModelBase
     // --- POS Billing State ---
     [ObservableProperty] private string _barcodeInput = string.Empty;
     [ObservableProperty] private string _statusMessage = "Ready. Scan barcode (1001, 1002, 1003, 1004)";
-    
     [ObservableProperty] private decimal _subTotal;
     [ObservableProperty] private string _discountInput = "0";
     [ObservableProperty] private decimal _grandTotal;
@@ -39,13 +38,42 @@ public partial class MainViewModel : ViewModelBase
     public ObservableCollection<CartItem> CartItems { get; } = new();
     public ObservableCollection<Sale> SalesHistory { get; } = new();
 
+    // --- Inventory State (Phase 3) ---
+    [ObservableProperty] private string _inventorySearchText = string.Empty;
+    [ObservableProperty] private int _editingProductId;
+    [ObservableProperty] private string _prodBarcode = string.Empty;
+    [ObservableProperty] private string _prodName = string.Empty;
+    [ObservableProperty] private Category? _selectedCategory;
+    [ObservableProperty] private string _prodCostPrice = string.Empty;
+    [ObservableProperty] private string _prodSellingPrice = string.Empty;
+    [ObservableProperty] private string _prodStockQty = string.Empty;
+    [ObservableProperty] private string _prodMinStock = "10";
+    [ObservableProperty] private string _inventoryStatus = "Add a new product or click Edit on an existing item.";
+
+    public ObservableCollection<Product> ProductsList { get; } = new();
+    public ObservableCollection<Category> CategoriesList { get; } = new();
+
     public MainViewModel()
     {
         LoadDashboardStats();
+        LoadCategories();
     }
 
     partial void OnDiscountInputChanged(string value) => RecalculateTotal();
     partial void OnPaidInputChanged(string value) => RecalculateBalance();
+    partial void OnInventorySearchTextChanged(string value) => LoadInventory();
+
+    private void LoadCategories()
+    {
+        using var db = new AppDbContext();
+        db.Database.EnsureCreated();
+        CategoriesList.Clear();
+        foreach (var cat in db.Categories.ToList())
+        {
+            CategoriesList.Add(cat);
+        }
+        SelectedCategory = CategoriesList.FirstOrDefault();
+    }
 
     private void LoadDashboardStats()
     {
@@ -81,6 +109,24 @@ public partial class MainViewModel : ViewModelBase
         }
     }
 
+    private void LoadInventory()
+    {
+        using var db = new AppDbContext();
+        var query = db.Products.Include(p => p.Category).AsQueryable();
+
+        if (!string.IsNullOrWhiteSpace(InventorySearchText))
+        {
+            string search = InventorySearchText.Trim().ToLower();
+            query = query.Where(p => p.Name.ToLower().Contains(search) || p.Barcode.ToLower().Contains(search));
+        }
+
+        ProductsList.Clear();
+        foreach (var prod in query.OrderBy(p => p.Name).ToList())
+        {
+            ProductsList.Add(prod);
+        }
+    }
+
     [RelayCommand]
     private void Navigate(string page)
     {
@@ -101,9 +147,11 @@ public partial class MainViewModel : ViewModelBase
         };
 
         if (IsDashboardVisible) LoadDashboardStats();
+        if (IsInventoryVisible) LoadInventory();
         if (IsSalesVisible) LoadSalesHistory();
     }
 
+    // --- POS Commands ---
     [RelayCommand]
     private void AddItem()
     {
@@ -153,14 +201,8 @@ public partial class MainViewModel : ViewModelBase
     private void DecreaseQty(CartItem item)
     {
         if (item == null) return;
-        if (item.Quantity > 1)
-        {
-            item.Quantity--;
-        }
-        else
-        {
-            CartItems.Remove(item);
-        }
+        if (item.Quantity > 1) item.Quantity--;
+        else CartItems.Remove(item);
         RecalculateTotal();
     }
 
@@ -195,10 +237,7 @@ public partial class MainViewModel : ViewModelBase
         decimal.TryParse(DiscountInput, out decimal discount);
         decimal.TryParse(PaidInput, out decimal paid);
 
-        if (SelectedPaymentMethod == "Card" && paid == 0)
-        {
-            paid = GrandTotal;
-        }
+        if (SelectedPaymentMethod == "Card" && paid == 0) paid = GrandTotal;
 
         if (paid < GrandTotal)
         {
@@ -219,7 +258,7 @@ public partial class MainViewModel : ViewModelBase
             PaidAmount = paid,
             Balance = paid - GrandTotal,
             PaymentMethod = SelectedPaymentMethod,
-            UserId = 1 // Default Admin
+            UserId = 1
         };
 
         foreach (var item in CartItems)
@@ -233,12 +272,8 @@ public partial class MainViewModel : ViewModelBase
                 LineTotal = item.LineTotal
             });
 
-            // Stock එකෙන් auto අඩු කරමු
             var dbProduct = db.Products.FirstOrDefault(p => p.Id == item.ProductId);
-            if (dbProduct != null)
-            {
-                dbProduct.StockQty -= item.Quantity;
-            }
+            if (dbProduct != null) dbProduct.StockQty -= item.Quantity;
         }
 
         db.Sales.Add(sale);
@@ -252,6 +287,113 @@ public partial class MainViewModel : ViewModelBase
         LoadDashboardStats();
 
         StatusMessage = $"🎉 Sale Saved ({invoiceNo})! Balance: Rs. {change:N2}";
+    }
+
+    // --- Inventory Commands (Phase 3) ---
+    [RelayCommand]
+    private void SaveProduct()
+    {
+        if (string.IsNullOrWhiteSpace(ProdBarcode) || string.IsNullOrWhiteSpace(ProdName))
+        {
+            InventoryStatus = "⚠️ Barcode සහ Item Name අනිවාර්යයි!";
+            return;
+        }
+
+        decimal.TryParse(ProdCostPrice, out decimal cost);
+        decimal.TryParse(ProdSellingPrice, out decimal selling);
+        decimal.TryParse(ProdStockQty, out decimal stock);
+        decimal.TryParse(ProdMinStock, out decimal minStock);
+
+        using var db = new AppDbContext();
+
+        // Duplicate barcode check
+        bool barcodeExists = db.Products.Any(p => p.Barcode == ProdBarcode.Trim() && p.Id != EditingProductId);
+        if (barcodeExists)
+        {
+            InventoryStatus = $"❌ Barcode '{ProdBarcode}' දැනටමත් වෙන බඩුවකට තියෙනවා!";
+            return;
+        }
+
+        if (EditingProductId == 0)
+        {
+            // Add New Product
+            db.Products.Add(new Product
+            {
+                Barcode = ProdBarcode.Trim(),
+                Name = ProdName.Trim(),
+                CategoryId = SelectedCategory?.Id ?? 1,
+                CostPrice = cost,
+                SellingPrice = selling,
+                StockQty = stock,
+                MinStockAlert = minStock
+            });
+            InventoryStatus = $"✅ Added new product: {ProdName}";
+        }
+        else
+        {
+            // Update Existing Product
+            var existing = db.Products.FirstOrDefault(p => p.Id == EditingProductId);
+            if (existing != null)
+            {
+                existing.Barcode = ProdBarcode.Trim();
+                existing.Name = ProdName.Trim();
+                existing.CategoryId = SelectedCategory?.Id ?? 1;
+                existing.CostPrice = cost;
+                existing.SellingPrice = selling;
+                existing.StockQty = stock;
+                existing.MinStockAlert = minStock;
+                InventoryStatus = $"✅ Updated product: {ProdName}";
+            }
+        }
+
+        db.SaveChanges();
+        ClearProductForm();
+        LoadInventory();
+        LoadDashboardStats();
+    }
+
+    [RelayCommand]
+    private void EditProduct(Product product)
+    {
+        if (product == null) return;
+        EditingProductId = product.Id;
+        ProdBarcode = product.Barcode;
+        ProdName = product.Name;
+        SelectedCategory = CategoriesList.FirstOrDefault(c => c.Id == product.CategoryId) ?? CategoriesList.FirstOrDefault();
+        ProdCostPrice = product.CostPrice.ToString();
+        ProdSellingPrice = product.SellingPrice.ToString();
+        ProdStockQty = product.StockQty.ToString();
+        ProdMinStock = product.MinStockAlert.ToString();
+        InventoryStatus = $"✏️ Editing: {product.Name}";
+    }
+
+    [RelayCommand]
+    private void DeleteProduct(Product product)
+    {
+        if (product == null) return;
+        using var db = new AppDbContext();
+        var existing = db.Products.FirstOrDefault(p => p.Id == product.Id);
+        if (existing != null)
+        {
+            db.Products.Remove(existing);
+            db.SaveChanges();
+            InventoryStatus = $"🗑️ Deleted: {product.Name}";
+            LoadInventory();
+            LoadDashboardStats();
+        }
+    }
+
+    [RelayCommand]
+    private void ClearProductForm()
+    {
+        EditingProductId = 0;
+        ProdBarcode = string.Empty;
+        ProdName = string.Empty;
+        SelectedCategory = CategoriesList.FirstOrDefault();
+        ProdCostPrice = string.Empty;
+        ProdSellingPrice = string.Empty;
+        ProdStockQty = string.Empty;
+        ProdMinStock = "10";
     }
 
     private void RecalculateTotal()

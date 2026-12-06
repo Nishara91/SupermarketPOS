@@ -220,8 +220,110 @@
             </Border>
 
             <!-- PLACEHOLDERS FOR PHASE 3 & 4 -->
-            <TextBlock Grid.Row="1" IsVisible="{Binding IsInventoryVisible}" Text="📦 Inventory Management — Coming in Phase 3" HorizontalAlignment="Center" VerticalAlignment="Center" FontSize="18" Foreground="#94A3B8"/>
-            <TextBlock Grid.Row="1" IsVisible="{Binding IsReportsVisible}" Text="📈 Analytics &amp; Reports — Coming in Phase 4" HorizontalAlignment="Center" VerticalAlignment="Center" FontSize="18" Foreground="#94A3B8"/>
+<!-- PAGE 4: INVENTORY MANAGEMENT -->
+            <Grid Grid.Row="1" IsVisible="{Binding IsInventoryVisible}" ColumnDefinitions="*,340" Margin="20" ColumnSpacing="16">
+                
+                <!-- LEFT: Search & Products Table -->
+                <Grid Grid.Column="0" RowDefinitions="Auto,*,Auto" RowSpacing="12">
+                    <TextBox Grid.Row="0" Text="{Binding InventorySearchText}" PlaceholderText="🔍 Search by Product Name or Barcode..." FontSize="14" Padding="12"/>
+
+                    <Border Grid.Row="1" Background="#1E293B" BorderBrush="#334155" BorderThickness="1" CornerRadius="8" Padding="10">
+                        <Grid RowDefinitions="Auto,*">
+                            <Grid Grid.Row="0" ColumnDefinitions="90,*,110,90,70,95" Margin="10,5,10,10">
+                                <TextBlock Grid.Column="0" Text="Barcode" FontWeight="Bold" Foreground="#94A3B8"/>
+                                <TextBlock Grid.Column="1" Text="Product Name" FontWeight="Bold" Foreground="#94A3B8"/>
+                                <TextBlock Grid.Column="2" Text="Category" FontWeight="Bold" Foreground="#94A3B8"/>
+                                <TextBlock Grid.Column="3" Text="Sell (Rs.)" FontWeight="Bold" Foreground="#94A3B8" HorizontalAlignment="Right"/>
+                                <TextBlock Grid.Column="4" Text="Stock" FontWeight="Bold" Foreground="#94A3B8" HorizontalAlignment="Center"/>
+                                <TextBlock Grid.Column="5" Text="Actions" FontWeight="Bold" Foreground="#94A3B8" HorizontalAlignment="Right"/>
+                            </Grid>
+                            <ListBox Grid.Row="1" ItemsSource="{Binding ProductsList}" Background="Transparent">
+                                <ListBox.Styles>
+                                    <Style Selector="ListBoxItem">
+                                        <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+                                        <Setter Property="Padding" Value="10,6"/>
+                                    </Style>
+                                </ListBox.Styles>
+                                <ListBox.ItemTemplate>
+                                    <DataTemplate>
+                                        <Grid ColumnDefinitions="90,*,110,90,70,95" Margin="0,2">
+                                            <TextBlock Grid.Column="0" Text="{Binding Barcode}" Foreground="#38BDF8" VerticalAlignment="Center"/>
+                                            <TextBlock Grid.Column="1" Text="{Binding Name}" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                                            <TextBlock Grid.Column="2" Text="{Binding Category.Name}" Foreground="#94A3B8" FontSize="12" VerticalAlignment="Center"/>
+                                            <TextBlock Grid.Column="3" Text="{Binding SellingPrice, StringFormat='{}{0:N2}'}" HorizontalAlignment="Right" VerticalAlignment="Center"/>
+                                            <TextBlock Grid.Column="4" Text="{Binding StockQty}" FontWeight="Bold" Foreground="#FACC15" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                            <StackPanel Grid.Column="5" Orientation="Horizontal" HorizontalAlignment="Right" Spacing="6">
+                                                <Button Content="Edit" Padding="8,4" FontSize="11" Background="#334155" Foreground="White"
+                                                        Command="{Binding $parent[Window].((vm:MainViewModel)DataContext).EditProductCommand}" CommandParameter="{Binding}"/>
+                                                <Button Content="✕" Padding="8,4" FontSize="11" Background="#7F1D1D" Foreground="White"
+                                                        Command="{Binding $parent[Window].((vm:MainViewModel)DataContext).DeleteProductCommand}" CommandParameter="{Binding}"/>
+                                            </StackPanel>
+                                        </Grid>
+                                    </DataTemplate>
+                                </ListBox.ItemTemplate>
+                            </ListBox>
+                        </Grid>
+                    </Border>
+
+                    <TextBlock Grid.Row="2" Text="{Binding InventoryStatus}" FontSize="13" Foreground="#38BDF8"/>
+                </Grid>
+
+                <!-- RIGHT: Add / Edit Product Form -->
+                <Border Grid.Column="1" Background="#1E293B" BorderBrush="#334155" BorderThickness="1" CornerRadius="10" Padding="18">
+                    <ScrollViewer>
+                        <StackPanel Spacing="12">
+                            <TextBlock Text="Add / Edit Product" FontSize="17" FontWeight="Bold" Foreground="#F8FAFC"/>
+
+                            <StackPanel Spacing="4">
+                                <TextBlock Text="Barcode *" Foreground="#94A3B8" FontSize="12"/>
+                                <TextBox Text="{Binding ProdBarcode}" PlaceholderText="e.g. 1005"/>
+                            </StackPanel>
+
+                            <StackPanel Spacing="4">
+                                <TextBlock Text="Product Name *" Foreground="#94A3B8" FontSize="12"/>
+                                <TextBox Text="{Binding ProdName}" PlaceholderText="e.g. Milo 400g"/>
+                            </StackPanel>
+
+                            <StackPanel Spacing="4">
+                                <TextBlock Text="Category" Foreground="#94A3B8" FontSize="12"/>
+                                <ComboBox ItemsSource="{Binding CategoriesList}" SelectedItem="{Binding SelectedCategory}" DisplayMemberBinding="{Binding Name}" HorizontalAlignment="Stretch"/>
+                            </StackPanel>
+
+                            <Grid ColumnDefinitions="*,*" ColumnSpacing="10">
+                                <StackPanel Grid.Column="0" Spacing="4">
+                                    <TextBlock Text="Cost Price (Rs.)" Foreground="#94A3B8" FontSize="12"/>
+                                    <TextBox Text="{Binding ProdCostPrice}" PlaceholderText="0.00"/>
+                                </StackPanel>
+                                <StackPanel Grid.Column="1" Spacing="4">
+                                    <TextBlock Text="Selling Price (Rs.)" Foreground="#94A3B8" FontSize="12"/>
+                                    <TextBox Text="{Binding ProdSellingPrice}" PlaceholderText="0.00"/>
+                                </StackPanel>
+                            </Grid>
+
+                            <Grid ColumnDefinitions="*,*" ColumnSpacing="10">
+                                <StackPanel Grid.Column="0" Spacing="4">
+                                    <TextBlock Text="Stock Qty" Foreground="#94A3B8" FontSize="12"/>
+                                    <TextBox Text="{Binding ProdStockQty}" PlaceholderText="0"/>
+                                </StackPanel>
+                                <StackPanel Grid.Column="1" Spacing="4">
+                                    <TextBlock Text="Min Alert Qty" Foreground="#94A3B8" FontSize="12"/>
+                                    <TextBox Text="{Binding ProdMinStock}" PlaceholderText="10"/>
+                                </StackPanel>
+                            </Grid>
+
+                            <StackPanel Spacing="8" Margin="0,10,0,0">
+                                <Button Content="💾  Save Product" Command="{Binding SaveProductCommand}"
+                                        HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Padding="12"
+                                        Background="#2563EB" Foreground="White" FontWeight="Bold" CornerRadius="8"/>
+                                <Button Content="Clear Form" Command="{Binding ClearProductFormCommand}"
+                                        HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Padding="10"
+                                        Background="#334155" Foreground="White" CornerRadius="8"/>
+                            </StackPanel>
+                        </StackPanel>
+                    </ScrollViewer>
+                </Border>
+            </Grid>
+                        <TextBlock Grid.Row="1" IsVisible="{Binding IsReportsVisible}" Text="📈 Analytics &amp; Reports — Coming in Phase 4" HorizontalAlignment="Center" VerticalAlignment="Center" FontSize="18" Foreground="#94A3B8"/>
 
         </Grid>
     </Grid>
