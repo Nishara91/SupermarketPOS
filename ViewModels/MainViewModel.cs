@@ -8,6 +8,7 @@ using CommunityToolkit.Mvvm.Input;
 using Microsoft.EntityFrameworkCore;
 using SupermarketPOS.Data;
 using SupermarketPOS.Models;
+using SupermarketPOS.Services;
 
 namespace SupermarketPOS.ViewModels;
 
@@ -387,7 +388,7 @@ public partial class MainViewModel : ViewModelBase
 
         db.Sales.Add(sale);
         db.SaveChanges();
-
+            ReceiptService.GenerateAndOpenReceipt(sale, CurrentUserName);
         decimal change = sale.Balance;
         CartItems.Clear();
         DiscountInput = "0";
@@ -397,6 +398,13 @@ public partial class MainViewModel : ViewModelBase
 
         StatusMessage = $"🎉 Sale Saved ({invoiceNo})! Balance: Rs. {change:N2}";
     }
+
+            [RelayCommand]
+        private void PrintReceipt(Sale sale)
+        {
+            if (sale == null) return;
+            ReceiptService.GenerateAndOpenReceipt(sale, CurrentUserName);
+        }
 
     // --- Inventory Commands ---
     [RelayCommand]

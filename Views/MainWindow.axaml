@@ -192,15 +192,16 @@
                 </Border>
             </Grid>
 
-            <!-- PAGE 3: SALES HISTORY -->
+<!-- PAGE 3: SALES HISTORY -->
             <Border Grid.Row="1" IsVisible="{Binding IsSalesVisible}" Margin="24" Background="#1E293B" BorderBrush="#334155" BorderThickness="1" CornerRadius="10" Padding="16">
                 <Grid RowDefinitions="Auto,*">
-                    <Grid Grid.Row="0" ColumnDefinitions="180,180,100,120,120" Margin="10,5,10,12">
+                    <Grid Grid.Row="0" ColumnDefinitions="180,160,90,110,120,100" Margin="10,5,10,12">
                         <TextBlock Grid.Column="0" Text="Invoice No" FontWeight="Bold" Foreground="#94A3B8"/>
                         <TextBlock Grid.Column="1" Text="Date &amp; Time" FontWeight="Bold" Foreground="#94A3B8"/>
                         <TextBlock Grid.Column="2" Text="Method" FontWeight="Bold" Foreground="#94A3B8"/>
                         <TextBlock Grid.Column="3" Text="Discount" FontWeight="Bold" Foreground="#94A3B8" HorizontalAlignment="Right"/>
                         <TextBlock Grid.Column="4" Text="Total (Rs.)" FontWeight="Bold" Foreground="#94A3B8" HorizontalAlignment="Right"/>
+                        <TextBlock Grid.Column="5" Text="Receipt" FontWeight="Bold" Foreground="#94A3B8" HorizontalAlignment="Right"/>
                     </Grid>
                     <ListBox Grid.Row="1" ItemsSource="{Binding SalesHistory}" Background="Transparent">
                         <ListBox.Styles>
@@ -211,19 +212,21 @@
                         </ListBox.Styles>
                         <ListBox.ItemTemplate>
                             <DataTemplate>
-                                <Grid ColumnDefinitions="180,180,100,120,120">
-                                    <TextBlock Grid.Column="0" Text="{Binding InvoiceNo}" FontWeight="SemiBold" Foreground="#38BDF8"/>
-                                    <TextBlock Grid.Column="1" Text="{Binding SaleDate, StringFormat='{}{0:yyyy-MM-dd HH:mm}'}"/>
-                                    <TextBlock Grid.Column="2" Text="{Binding PaymentMethod}"/>
-                                    <TextBlock Grid.Column="3" Text="{Binding Discount, StringFormat='{}{0:N2}'}" HorizontalAlignment="Right"/>
-                                    <TextBlock Grid.Column="4" Text="{Binding GrandTotal, StringFormat='{}{0:N2}'}" FontWeight="Bold" Foreground="#22C55E" HorizontalAlignment="Right"/>
+                                <Grid ColumnDefinitions="180,160,90,110,120,100">
+                                    <TextBlock Grid.Column="0" Text="{Binding InvoiceNo}" FontWeight="SemiBold" Foreground="#38BDF8" VerticalAlignment="Center"/>
+                                    <TextBlock Grid.Column="1" Text="{Binding SaleDate, StringFormat='{}{0:yyyy-MM-dd HH:mm}'}" VerticalAlignment="Center"/>
+                                    <TextBlock Grid.Column="2" Text="{Binding PaymentMethod}" VerticalAlignment="Center"/>
+                                    <TextBlock Grid.Column="3" Text="{Binding Discount, StringFormat='{}{0:N2}'}" HorizontalAlignment="Right" VerticalAlignment="Center"/>
+                                    <TextBlock Grid.Column="4" Text="{Binding GrandTotal, StringFormat='{}{0:N2}'}" FontWeight="Bold" Foreground="#22C55E" HorizontalAlignment="Right" VerticalAlignment="Center"/>
+                                    <Button Grid.Column="5" Content="🖨️ PDF" Padding="10,4" FontSize="11" Background="#2563EB" Foreground="White" HorizontalAlignment="Right"
+                                            Command="{Binding $parent[Window].((vm:MainViewModel)DataContext).PrintReceiptCommand}" CommandParameter="{Binding}"/>
                                 </Grid>
                             </DataTemplate>
                         </ListBox.ItemTemplate>
                     </ListBox>
                 </Grid>
             </Border>
-
+            
             <!-- PAGE 4: INVENTORY MANAGEMENT -->
             <Grid Grid.Row="1" IsVisible="{Binding IsInventoryVisible}" ColumnDefinitions="*,340" Margin="20" ColumnSpacing="16">
                 
