@@ -61,6 +61,9 @@ public partial class MainViewModel : ViewModelBase
     public ObservableCollection<CartItem> CartItems { get; } = new();
     public ObservableCollection<Sale> SalesHistory { get; } = new();
 
+    // --- Touch POS Tiles State ---
+public ObservableCollection<Product> PosProducts { get; } = new();
+
         // --- Hold & Recall Bill State ---
     [ObservableProperty] private bool _isHeldBillsOpen;
     [ObservableProperty] private int _heldBillsCount;
@@ -264,6 +267,7 @@ public partial class MainViewModel : ViewModelBase
         };
 
         if (IsDashboardVisible) LoadDashboardStats();
+        if (IsPosVisible) FilterPosCategory(0);
         if (IsInventoryVisible) LoadInventory();
         if (IsSalesVisible) LoadSalesHistory();
         if (IsReportsVisible) LoadReports();
@@ -303,6 +307,81 @@ public partial class MainViewModel : ViewModelBase
         StatusMessage = $"✅ Added: {product.Name}";
         BarcodeInput = string.Empty;
     }
+
+[RelayCommand]
+private void FilterPosCategory(object? categoryIdObj)
+{
+    int categoryId = 0;
+    if (categoryIdObj != null) int.TryParse(categoryIdObj.ToString(), out categoryId);
+
+    using var db = new AppDbContext();
+    var query = db.Products.AsQueryable();
+    if (categoryId > 0)
+    {
+        query = query.Where(p => p.CategoryId == categoryId);
+    }
+
+    PosProducts.Clear();
+    foreach (var prod in query.OrderBy(p => p.Name).ToList())
+    {
+        PosProducts.Add(prod);
+    }
+}
+
+[RelayCommand]
+private void TapProductTile(Product product)
+{
+    if (product == null) return;
+
+    var existingItem = CartItems.FirstOrDefault(c => c.ProductId == product.Id);
+    if (existingItem != null)
+    {
+        existingItem.Quantity++;
+    }
+    else
+    {
+        CartItems.Add(new CartItem
+        {
+            ProductId = product.Id,
+            Barcode = product.Barcode,
+            Name = product.Name,
+            UnitPrice = product.SellingPrice,
+            Quantity = 1
+        });
+    }
+
+    RecalculateTotal();
+    StatusMessage = $"✅ Added: {product.Name}";
+}
+
+[RelayCommand]
+private void NumpadPress(string key)
+{
+    if (key == "C")
+    {
+        PaidInput = string.Empty;
+    }
+    else if (key == "BACK")
+    {
+        if (!string.IsNullOrEmpty(PaidInput))
+            PaidInput = PaidInput[..^1];
+    }
+    else if (key == "EXACT")
+    {
+        PaidInput = GrandTotal.ToString("0.##");
+    }
+    else
+    {
+        PaidInput += key;
+    }
+}
+
+[RelayCommand]
+private void QuickCash(string amount)
+{
+    PaidInput = amount;
+}
+
 
     [RelayCommand]
     private void IncreaseQty(CartItem item)

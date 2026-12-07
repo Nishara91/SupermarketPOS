@@ -81,129 +81,183 @@
                 </Grid>
             </StackPanel>
 
-            <!-- PAGE 2: PRO POS BILLING (2-COLUMN LAYOUT) -->
-            <Grid Grid.Row="1" IsVisible="{Binding IsPosVisible}" ColumnDefinitions="*,320" Margin="20" ColumnSpacing="16">
-                
-                <!-- LEFT: Barcode & Cart Table -->
-                <Grid Grid.Column="0" RowDefinitions="Auto,*,Auto" RowSpacing="14">
-                    <Grid Grid.Row="0" ColumnDefinitions="*,Auto" ColumnSpacing="10">
-                        <TextBox Grid.Column="0" Text="{Binding BarcodeInput}" PlaceholderText="Scan Barcode (1001, 1002, 1003, 1004) and press Enter..." FontSize="15" Padding="12">
-                            <TextBox.KeyBindings>
-                                <KeyBinding Gesture="Enter" Command="{Binding AddItemCommand}"/>
-                            </TextBox.KeyBindings>
-                        </TextBox>
-                        <Button Grid.Column="1" Content="Add Item" Command="{Binding AddItemCommand}" FontSize="14" Padding="18,12" Background="#2563EB" Foreground="White" CornerRadius="6"/>
-                    </Grid>
+<!-- PAGE 2: TOUCH-SCREEN COMMERCIAL POS (3-COLUMN LAYOUT) -->
+            <Grid Grid.Row="1" IsVisible="{Binding IsPosVisible}" ColumnDefinitions="340,*,280" Margin="14" ColumnSpacing="12">
 
-                    <Border Grid.Row="1" Background="#1E293B" BorderBrush="#334155" BorderThickness="1" CornerRadius="8" Padding="10">
-                        <Grid RowDefinitions="Auto,*">
-                            <Grid Grid.Row="0" ColumnDefinitions="*,90,110,100,40" Margin="10,5,10,10">
-                                <TextBlock Grid.Column="0" Text="Item Name" FontWeight="Bold" Foreground="#94A3B8"/>
-                                <TextBlock Grid.Column="1" Text="Price" FontWeight="Bold" Foreground="#94A3B8" HorizontalAlignment="Right"/>
-                                <TextBlock Grid.Column="2" Text="Qty" FontWeight="Bold" Foreground="#94A3B8" HorizontalAlignment="Center"/>
-                                <TextBlock Grid.Column="3" Text="Total" FontWeight="Bold" Foreground="#94A3B8" HorizontalAlignment="Right"/>
-                                <TextBlock Grid.Column="4" Text="" />
-                            </Grid>
-                            <ListBox Grid.Row="1" ItemsSource="{Binding CartItems}" Background="Transparent">
-                                <ListBox.Styles>
-                                    <Style Selector="ListBoxItem">
-                                        <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
-                                        <Setter Property="Padding" Value="10,6"/>
-                                    </Style>
-                                </ListBox.Styles>
-                                <ListBox.ItemTemplate>
-                                    <DataTemplate>
-                                        <Grid ColumnDefinitions="*,90,110,100,40" Margin="0,2">
-                                            <StackPanel Grid.Column="0" VerticalAlignment="Center">
-                                                <TextBlock Text="{Binding Name}" FontWeight="SemiBold"/>
-                                                <TextBlock Text="{Binding Barcode}" FontSize="11" Foreground="#94A3B8"/>
-                                            </StackPanel>
-                                            <TextBlock Grid.Column="1" Text="{Binding UnitPrice, StringFormat='{}{0:N2}'}" HorizontalAlignment="Right" VerticalAlignment="Center"/>
-                                            
-                                            <!-- Qty +/- Controls -->
-                                            <StackPanel Grid.Column="2" Orientation="Horizontal" HorizontalAlignment="Center" Spacing="6" VerticalAlignment="Center">
-                                                <Button Content="-" Padding="8,2" Command="{Binding $parent[Window].((vm:MainViewModel)DataContext).DecreaseQtyCommand}" CommandParameter="{Binding}"/>
-                                                <TextBlock Text="{Binding Quantity}" VerticalAlignment="Center" MinWidth="22" TextAlignment="Center" FontWeight="Bold"/>
-                                                <Button Content="+" Padding="8,2" Command="{Binding $parent[Window].((vm:MainViewModel)DataContext).IncreaseQtyCommand}" CommandParameter="{Binding}"/>
-                                            </StackPanel>
-
-                                            <TextBlock Grid.Column="3" Text="{Binding LineTotal, StringFormat='{}{0:N2}'}" FontWeight="Bold" HorizontalAlignment="Right" VerticalAlignment="Center"/>
-                                            <Button Grid.Column="4" Content="✕" Background="Transparent" Foreground="#EF4444" HorizontalAlignment="Right"
-                                                    Command="{Binding $parent[Window].((vm:MainViewModel)DataContext).RemoveItemCommand}" CommandParameter="{Binding}"/>
-                                        </Grid>
-                                    </DataTemplate>
-                                </ListBox.ItemTemplate>
-                            </ListBox>
+                <!-- COLUMN 1 (LEFT): LIVE RECEIPT & TOTALS -->
+                <Border Grid.Column="0" Background="#1E293B" BorderBrush="#334155" BorderThickness="1" CornerRadius="10" Padding="12">
+                    <Grid RowDefinitions="Auto,*,Auto" RowSpacing="10">
+                        <!-- Barcode Quick Input -->
+                        <Grid Grid.Row="0" ColumnDefinitions="*,Auto" ColumnSpacing="6">
+                            <TextBox Grid.Column="0" Text="{Binding BarcodeInput}" PlaceholderText="Scan Barcode..." FontSize="13" Padding="8">
+                                <TextBox.KeyBindings>
+                                    <KeyBinding Gesture="Enter" Command="{Binding AddItemCommand}"/>
+                                </TextBox.KeyBindings>
+                            </TextBox>
+                            <Button Grid.Column="1" Content="+" Command="{Binding AddItemCommand}" Background="#2563EB" Foreground="White" FontWeight="Bold" Padding="12,8" CornerRadius="6"/>
                         </Grid>
-                    </Border>
 
-                    <!-- Status Bar -->
-                    <TextBlock Grid.Row="2" Text="{Binding StatusMessage}" FontSize="13" Foreground="#38BDF8" VerticalAlignment="Center"/>
+                        <!-- Live Cart Items -->
+                        <ListBox Grid.Row="1" ItemsSource="{Binding CartItems}" Background="#0F172A" CornerRadius="8" Padding="4">
+                            <ListBox.Styles>
+                                <Style Selector="ListBoxItem">
+                                    <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+                                    <Setter Property="Padding" Value="6,6"/>
+                                </Style>
+                            </ListBox.Styles>
+                            <ListBox.ItemTemplate>
+                                <DataTemplate>
+                                    <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="6">
+                                        <StackPanel Grid.Column="0" VerticalAlignment="Center">
+                                            <TextBlock Text="{Binding Name}" FontWeight="SemiBold" FontSize="12" TextTrimming="CharacterEllipsis"/>
+                                            <TextBlock Text="{Binding UnitPrice, StringFormat='Rs. {0:N2}'}" FontSize="11" Foreground="#94A3B8"/>
+                                        </StackPanel>
+                                        <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
+                                            <Button Content="-" Padding="6,2" FontSize="11" Command="{Binding $parent[Window].((vm:MainViewModel)DataContext).DecreaseQtyCommand}" CommandParameter="{Binding}"/>
+                                            <TextBlock Text="{Binding Quantity}" VerticalAlignment="Center" MinWidth="18" TextAlignment="Center" FontWeight="Bold" FontSize="12"/>
+                                            <Button Content="+" Padding="6,2" FontSize="11" Command="{Binding $parent[Window].((vm:MainViewModel)DataContext).IncreaseQtyCommand}" CommandParameter="{Binding}"/>
+                                        </StackPanel>
+                                        <TextBlock Grid.Column="2" Text="{Binding LineTotal, StringFormat='{}{0:N2}'}" FontWeight="Bold" FontSize="12" Foreground="#22C55E" VerticalAlignment="Center" MinWidth="58" TextAlignment="Right"/>
+                                    </Grid>
+                                </DataTemplate>
+                            </ListBox.ItemTemplate>
+                        </ListBox>
+
+                        <!-- Receipt Totals Summary -->
+                        <Border Grid.Row="2" Background="#0F172A" CornerRadius="8" Padding="12">
+                            <StackPanel Spacing="6">
+                                <Grid ColumnDefinitions="*,Auto">
+                                    <TextBlock Text="Subtotal" Foreground="#94A3B8" FontSize="12"/>
+                                    <TextBlock Grid.Column="1" Text="{Binding SubTotal, StringFormat='Rs. {0:N2}'}" FontSize="12" FontWeight="SemiBold"/>
+                                </Grid>
+                                <Grid ColumnDefinitions="*,85">
+                                    <TextBlock Text="Discount (Rs.)" Foreground="#94A3B8" FontSize="12" VerticalAlignment="Center"/>
+                                    <TextBox Grid.Column="1" Text="{Binding DiscountInput}" Padding="6,3" FontSize="12" TextAlignment="Right"/>
+                                </Grid>
+                                <Border Height="1" Background="#334155" Margin="0,2"/>
+                                <Grid ColumnDefinitions="*,Auto">
+                                    <TextBlock Text="TOTAL" FontWeight="ExtraBold" FontSize="16" Foreground="#F8FAFC" VerticalAlignment="Center"/>
+                                    <TextBlock Grid.Column="1" Text="{Binding GrandTotal, StringFormat='Rs. {0:N2}'}" FontWeight="ExtraBold" FontSize="20" Foreground="#22C55E"/>
+                                </Grid>
+                                <Grid ColumnDefinitions="*,Auto">
+                                    <TextBlock Text="Paid" Foreground="#94A3B8" FontSize="12"/>
+                                    <TextBlock Grid.Column="1" Text="{Binding PaidInput, StringFormat='Rs. {0}'}" FontSize="13" FontWeight="Bold" Foreground="#38BDF8"/>
+                                </Grid>
+                                <Grid ColumnDefinitions="*,Auto">
+                                    <TextBlock Text="Balance (Change)" Foreground="#94A3B8" FontSize="13"/>
+                                    <TextBlock Grid.Column="1" Text="{Binding BalanceAmount, StringFormat='Rs. {0:N2}'}" FontSize="15" FontWeight="Bold" Foreground="#FACC15"/>
+                                </Grid>
+                                <TextBlock Text="{Binding StatusMessage}" FontSize="11" Foreground="#38BDF8" TextTrimming="CharacterEllipsis" Margin="0,4,0,0"/>
+                            </StackPanel>
+                        </Border>
+                    </Grid>
+                </Border>
+
+                <!-- COLUMN 2 (CENTER): CATEGORY TABS + COLOR-CODED TOUCH PRODUCT TILES -->
+                <Grid Grid.Column="1" RowDefinitions="Auto,*" RowSpacing="10">
+                    <!-- Category Tabs Bar -->
+                    <ScrollViewer Grid.Row="0" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled">
+                        <StackPanel Orientation="Horizontal" Spacing="8">
+                            <Button Content="All Items" Command="{Binding FilterPosCategoryCommand}" CommandParameter="0"
+                                    Background="#2563EB" Foreground="White" FontWeight="Bold" Padding="14,10" CornerRadius="8"/>
+                            <ItemsControl ItemsSource="{Binding CategoriesList}">
+                                <ItemsControl.ItemsPanel>
+                                    <ItemsPanelTemplate>
+                                        <StackPanel Orientation="Horizontal" Spacing="8"/>
+                                    </ItemsPanelTemplate>
+                                </ItemsControl.ItemsPanel>
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <Button Content="{Binding Name}"
+                                                Command="{Binding $parent[Window].((vm:MainViewModel)DataContext).FilterPosCategoryCommand}"
+                                                CommandParameter="{Binding Id}"
+                                                Background="#334155" Foreground="#F8FAFC" FontWeight="SemiBold" Padding="14,10" CornerRadius="8"/>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </StackPanel>
+                    </ScrollViewer>
+
+                    <!-- Touch Product Tiles Grid -->
+                    <Border Grid.Row="1" Background="#1E293B" BorderBrush="#334155" BorderThickness="1" CornerRadius="10" Padding="10">
+                        <ScrollViewer>
+                            <ItemsControl ItemsSource="{Binding PosProducts}">
+                                <ItemsControl.ItemsPanel>
+                                    <ItemsPanelTemplate>
+                                        <WrapPanel Orientation="Horizontal"/>
+                                    </ItemsPanelTemplate>
+                                </ItemsControl.ItemsPanel>
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <Button Command="{Binding $parent[Window].((vm:MainViewModel)DataContext).TapProductTileCommand}"
+                                                CommandParameter="{Binding}"
+                                                Width="136" Height="92" Margin="5" Padding="10"
+                                                Background="#0F172A" BorderBrush="#38BDF8" BorderThickness="0,3,0,0" CornerRadius="8">
+                                            <Grid RowDefinitions="*,Auto">
+                                                <TextBlock Grid.Row="0" Text="{Binding Name}" FontWeight="Bold" FontSize="13" Foreground="#F8FAFC" TextWrapping="Wrap"/>
+                                                <Grid Grid.Row="1" ColumnDefinitions="*,Auto">
+                                                    <TextBlock Grid.Column="0" Text="{Binding SellingPrice, StringFormat='Rs. {0:N0}'}" FontWeight="ExtraBold" FontSize="13" Foreground="#22C55E"/>
+                                                    <TextBlock Grid.Column="1" Text="{Binding StockQty, StringFormat='({0})'}" FontSize="11" Foreground="#94A3B8"/>
+                                                </Grid>
+                                            </Grid>
+                                        </Button>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </ScrollViewer>
+                    </Border>
                 </Grid>
 
-                <!-- RIGHT: Checkout & Payment Panel -->
-                <Border Grid.Column="1" Background="#1E293B" BorderBrush="#334155" BorderThickness="1" CornerRadius="10" Padding="18">
-                    <Grid RowDefinitions="Auto,*,Auto" RowSpacing="16">
-                        <TextBlock Grid.Row="0" Text="Checkout Summary" FontSize="17" FontWeight="Bold" Foreground="#F8FAFC"/>
-
-                        <StackPanel Grid.Row="1" Spacing="14">
-                            <Grid ColumnDefinitions="*,Auto">
-                                <TextBlock Text="Subtotal" Foreground="#94A3B8" VerticalAlignment="Center"/>
-                                <TextBlock Grid.Column="1" Text="{Binding SubTotal, StringFormat='Rs. {0:N2}'}" FontWeight="SemiBold"/>
-                            </Grid>
-
-                            <StackPanel Spacing="4">
-                                <TextBlock Text="Discount (Rs.)" Foreground="#94A3B8" FontSize="12"/>
-                                <TextBox Text="{Binding DiscountInput}" PlaceholderText="0.00"/>
-                            </StackPanel>
-
-                            <Border Background="#0F172A" CornerRadius="8" Padding="14">
-                                <StackPanel Spacing="4">
-                                    <TextBlock Text="GRAND TOTAL" Foreground="#94A3B8" FontSize="11" FontWeight="Bold"/>
-                                    <TextBlock Text="{Binding GrandTotal, StringFormat='Rs. {0:N2}'}" FontSize="26" FontWeight="ExtraBold" Foreground="#22C55E"/>
-                                </StackPanel>
-                            </Border>
-
-                            <StackPanel Spacing="4">
-                                <TextBlock Text="Payment Method" Foreground="#94A3B8" FontSize="12"/>
-                                <ComboBox ItemsSource="{Binding PaymentMethods}" SelectedItem="{Binding SelectedPaymentMethod}" HorizontalAlignment="Stretch"/>
-                            </StackPanel>
-
-                            <StackPanel Spacing="4">
-                                <TextBlock Text="Cash Received (Rs.)" Foreground="#94A3B8" FontSize="12"/>
-                                <TextBox Text="{Binding PaidInput}" PlaceholderText="Enter amount..." FontSize="16" FontWeight="Bold"/>
-                            </StackPanel>
-
-                            <Grid ColumnDefinitions="*,Auto" Margin="0,4,0,0">
-                                <TextBlock Text="Balance (Change):" Foreground="#94A3B8" FontSize="14" VerticalAlignment="Center"/>
-                                <TextBlock Grid.Column="1" Text="{Binding BalanceAmount, StringFormat='Rs. {0:N2}'}" FontSize="18" FontWeight="Bold" Foreground="#FACC15"/>
-                            </Grid>
+                <!-- COLUMN 3 (RIGHT): TOUCH NUMPAD & QUICK ACTIONS -->
+                <Border Grid.Column="2" Background="#1E293B" BorderBrush="#334155" BorderThickness="1" CornerRadius="10" Padding="12">
+                    <Grid RowDefinitions="Auto,Auto,*,Auto" RowSpacing="10">
+                        <!-- Payment Method & Cash Input -->
+                        <StackPanel Grid.Row="0" Spacing="6">
+                            <ComboBox ItemsSource="{Binding PaymentMethods}" SelectedItem="{Binding SelectedPaymentMethod}" HorizontalAlignment="Stretch"/>
+                            <TextBox Text="{Binding PaidInput}" PlaceholderText="Cash Received..." FontSize="18" FontWeight="Bold" TextAlignment="Right" Padding="10"/>
                         </StackPanel>
 
-                        <StackPanel Grid.Row="2" Spacing="10">
-                            <Button Content="✅  Complete Sale &amp; Save" Command="{Binding CompleteSaleCommand}"
-                                    HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Padding="14"
-                                    Background="#16A34A" Foreground="White" FontSize="15" FontWeight="Bold" CornerRadius="8"/>
+                        <!-- Quick Cash Tender Buttons -->
+                        <Grid Grid.Row="1" ColumnDefinitions="*,*,*,*" ColumnSpacing="6">
+                            <Button Grid.Column="0" Content="500" Command="{Binding QuickCashCommand}" CommandParameter="500" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Padding="0,8" Background="#334155" Foreground="White" FontWeight="Bold" CornerRadius="6"/>
+                            <Button Grid.Column="1" Content="1000" Command="{Binding QuickCashCommand}" CommandParameter="1000" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Padding="0,8" Background="#334155" Foreground="White" FontWeight="Bold" CornerRadius="6"/>
+                            <Button Grid.Column="2" Content="5000" Command="{Binding QuickCashCommand}" CommandParameter="5000" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Padding="0,8" Background="#334155" Foreground="White" FontWeight="Bold" CornerRadius="6"/>
+                            <Button Grid.Column="3" Content="Exact" Command="{Binding NumpadPressCommand}" CommandParameter="EXACT" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Padding="0,8" Background="#0284C7" Foreground="White" FontWeight="Bold" CornerRadius="6"/>
+                        </Grid>
 
-                            <Grid ColumnDefinitions="*,*" ColumnSpacing="8">
-                                <Button Grid.Column="0" Content="⏸ Hold Bill" Command="{Binding HoldBillCommand}"
-                                        HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Padding="10"
-                                        Background="#D97706" Foreground="White" FontSize="13" FontWeight="SemiBold" CornerRadius="8"/>
-                                <Button Grid.Column="1" Content="{Binding HeldBillsCount, StringFormat='📂 Recall ({0})'}" Command="{Binding OpenHeldBillsCommand}"
-                                        HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Padding="10"
-                                        Background="#4F46E5" Foreground="White" FontSize="13" FontWeight="SemiBold" CornerRadius="8"/>
+                        <!-- On-Screen Touch Numpad (7-8-9 / 4-5-6 / 1-2-3 / C-0-⌫) -->
+                        <UniformGrid Grid.Row="2" Rows="4" Columns="3" Margin="0,2">
+                            <Button Content="7" Command="{Binding NumpadPressCommand}" CommandParameter="7" Margin="3" HorizontalAlignment="Stretch" VerticalAlignment="Stretch" HorizontalContentAlignment="Center" VerticalContentAlignment="Center" FontSize="20" FontWeight="Bold" Background="#0F172A" Foreground="White" CornerRadius="8"/>
+                            <Button Content="8" Command="{Binding NumpadPressCommand}" CommandParameter="8" Margin="3" HorizontalAlignment="Stretch" VerticalAlignment="Stretch" HorizontalContentAlignment="Center" VerticalContentAlignment="Center" FontSize="20" FontWeight="Bold" Background="#0F172A" Foreground="White" CornerRadius="8"/>
+                            <Button Content="9" Command="{Binding NumpadPressCommand}" CommandParameter="9" Margin="3" HorizontalAlignment="Stretch" VerticalAlignment="Stretch" HorizontalContentAlignment="Center" VerticalContentAlignment="Center" FontSize="20" FontWeight="Bold" Background="#0F172A" Foreground="White" CornerRadius="8"/>
+
+                            <Button Content="4" Command="{Binding NumpadPressCommand}" CommandParameter="4" Margin="3" HorizontalAlignment="Stretch" VerticalAlignment="Stretch" HorizontalContentAlignment="Center" VerticalContentAlignment="Center" FontSize="20" FontWeight="Bold" Background="#0F172A" Foreground="White" CornerRadius="8"/>
+                            <Button Content="5" Command="{Binding NumpadPressCommand}" CommandParameter="5" Margin="3" HorizontalAlignment="Stretch" VerticalAlignment="Stretch" HorizontalContentAlignment="Center" VerticalContentAlignment="Center" FontSize="20" FontWeight="Bold" Background="#0F172A" Foreground="White" CornerRadius="8"/>
+                            <Button Content="6" Command="{Binding NumpadPressCommand}" CommandParameter="6" Margin="3" HorizontalAlignment="Stretch" VerticalAlignment="Stretch" HorizontalContentAlignment="Center" VerticalContentAlignment="Center" FontSize="20" FontWeight="Bold" Background="#0F172A" Foreground="White" CornerRadius="8"/>
+
+                            <Button Content="1" Command="{Binding NumpadPressCommand}" CommandParameter="1" Margin="3" HorizontalAlignment="Stretch" VerticalAlignment="Stretch" HorizontalContentAlignment="Center" VerticalContentAlignment="Center" FontSize="20" FontWeight="Bold" Background="#0F172A" Foreground="White" CornerRadius="8"/>
+                            <Button Content="2" Command="{Binding NumpadPressCommand}" CommandParameter="2" Margin="3" HorizontalAlignment="Stretch" VerticalAlignment="Stretch" HorizontalContentAlignment="Center" VerticalContentAlignment="Center" FontSize="20" FontWeight="Bold" Background="#0F172A" Foreground="White" CornerRadius="8"/>
+                            <Button Content="3" Command="{Binding NumpadPressCommand}" CommandParameter="3" Margin="3" HorizontalAlignment="Stretch" VerticalAlignment="Stretch" HorizontalContentAlignment="Center" VerticalContentAlignment="Center" FontSize="20" FontWeight="Bold" Background="#0F172A" Foreground="White" CornerRadius="8"/>
+
+                            <Button Content="C" Command="{Binding NumpadPressCommand}" CommandParameter="C" Margin="3" HorizontalAlignment="Stretch" VerticalAlignment="Stretch" HorizontalContentAlignment="Center" VerticalContentAlignment="Center" FontSize="18" FontWeight="Bold" Background="#7F1D1D" Foreground="White" CornerRadius="8"/>
+                            <Button Content="0" Command="{Binding NumpadPressCommand}" CommandParameter="0" Margin="3" HorizontalAlignment="Stretch" VerticalAlignment="Stretch" HorizontalContentAlignment="Center" VerticalContentAlignment="Center" FontSize="20" FontWeight="Bold" Background="#0F172A" Foreground="White" CornerRadius="8"/>
+                            <Button Content="⌫" Command="{Binding NumpadPressCommand}" CommandParameter="BACK" Margin="3" HorizontalAlignment="Stretch" VerticalAlignment="Stretch" HorizontalContentAlignment="Center" VerticalContentAlignment="Center" FontSize="18" FontWeight="Bold" Background="#334155" Foreground="White" CornerRadius="8"/>
+                        </UniformGrid>
+
+                        <!-- Action Buttons -->
+                        <StackPanel Grid.Row="3" Spacing="8">
+                            <Grid ColumnDefinitions="*,*" ColumnSpacing="6">
+                                <Button Grid.Column="0" Content="⏸ Hold" Command="{Binding HoldBillCommand}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Padding="0,10" Background="#D97706" Foreground="White" FontWeight="Bold" CornerRadius="8"/>
+                                <Button Grid.Column="1" Content="{Binding HeldBillsCount, StringFormat='📂 Recall ({0})'}" Command="{Binding OpenHeldBillsCommand}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Padding="0,10" Background="#4F46E5" Foreground="White" FontWeight="Bold" CornerRadius="8"/>
                             </Grid>
-
-                            <Button Content="Clear Bill" Command="{Binding ClearBillCommand}"
-                                    HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Padding="10"
-                                    Background="#DC2626" Foreground="White" FontSize="13" CornerRadius="8"/>
+                            <Grid ColumnDefinitions="100,*" ColumnSpacing="6">
+                                <Button Grid.Column="0" Content="Clear" Command="{Binding ClearBillCommand}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Padding="0,14" Background="#DC2626" Foreground="White" FontWeight="Bold" CornerRadius="8"/>
+                                <Button Grid.Column="1" Content="💵 CASH / PAY" Command="{Binding CompleteSaleCommand}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Padding="0,14" Background="#16A34A" Foreground="White" FontSize="15" FontWeight="ExtraBold" CornerRadius="8"/>
+                            </Grid>
                         </StackPanel>
                     </Grid>
                 </Border>
-            </Grid>
-
-<!-- PAGE 3: SALES HISTORY -->
-            <Border Grid.Row="1" IsVisible="{Binding IsSalesVisible}" Margin="24" Background="#1E293B" BorderBrush="#334155" BorderThickness="1" CornerRadius="10" Padding="16">
+            </Grid>            <Border Grid.Row="1" IsVisible="{Binding IsSalesVisible}" Margin="24" Background="#1E293B" BorderBrush="#334155" BorderThickness="1" CornerRadius="10" Padding="16">
                 <Grid RowDefinitions="Auto,*">
                     <Grid Grid.Row="0" ColumnDefinitions="180,160,90,110,120,100" Margin="10,5,10,12">
                         <TextBlock Grid.Column="0" Text="Invoice No" FontWeight="Bold" Foreground="#94A3B8"/>
