@@ -29,6 +29,8 @@
                             HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Padding="14,12" CornerRadius="8" Background="Transparent" Foreground="#F8FAFC" FontSize="14"/>
                     <Button Content="📈  Reports" IsVisible="{Binding IsAdmin}" Command="{Binding NavigateCommand}" CommandParameter="Reports"
                             HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Padding="14,12" CornerRadius="8" Background="Transparent" Foreground="#F8FAFC" FontSize="14"/>
+                    <Button Content="⚙️  Settings" IsVisible="{Binding IsAdmin}" Command="{Binding NavigateCommand}" CommandParameter="Settings"
+                            HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Padding="14,12" CornerRadius="8" Background="Transparent" Foreground="#F8FAFC" FontSize="14"/>
                 </StackPanel>
 
                 <Border Grid.Row="2" Background="#0F172A" CornerRadius="8" Padding="12">
@@ -456,6 +458,114 @@
                     <Button Grid.Column="1" Content="📥 Export Sales Report (CSV / Excel)" Command="{Binding ExportSalesCsvCommand}"
                             Background="#2563EB" Foreground="White" FontWeight="Bold" Padding="18,12" CornerRadius="8"/>
                 </Grid>
+            </Grid>
+
+            <!-- PAGE 6: STORE SETTINGS & USER MANAGEMENT -->
+            <Grid Grid.Row="1" IsVisible="{Binding IsSettingsVisible}" ColumnDefinitions="*,*" Margin="24" ColumnSpacing="20">
+
+                <!-- LEFT: STORE PROFILE SETTINGS -->
+                <Border Grid.Column="0" Background="#1E293B" BorderBrush="#334155" BorderThickness="1" CornerRadius="10" Padding="22" VerticalAlignment="Top">
+                    <StackPanel Spacing="14">
+                        <TextBlock Text="🏪 Store Profile &amp; Receipt Details" FontSize="18" FontWeight="Bold" Foreground="#F8FAFC"/>
+
+                        <StackPanel Spacing="4">
+                            <TextBlock Text="Store / Supermarket Name *" Foreground="#94A3B8" FontSize="12"/>
+                            <TextBox Text="{Binding StoreName}" PlaceholderText="e.g. City Fresh Supermarket" Padding="10"/>
+                        </StackPanel>
+
+                        <StackPanel Spacing="4">
+                            <TextBlock Text="Address" Foreground="#94A3B8" FontSize="12"/>
+                            <TextBox Text="{Binding StoreAddress}" PlaceholderText="e.g. No. 45, Kandy Road, Kadawatha" Padding="10"/>
+                        </StackPanel>
+
+                        <StackPanel Spacing="4">
+                            <TextBlock Text="Phone Number" Foreground="#94A3B8" FontSize="12"/>
+                            <TextBox Text="{Binding StorePhone}" PlaceholderText="e.g. 011-2923456" Padding="10"/>
+                        </StackPanel>
+
+                        <StackPanel Spacing="4">
+                            <TextBlock Text="Receipt Footer Message" Foreground="#94A3B8" FontSize="12"/>
+                            <TextBox Text="{Binding StoreFooter}" PlaceholderText="e.g. Thank you, come again!" Padding="10"/>
+                        </StackPanel>
+
+                        <TextBlock Text="{Binding SettingsStatus}" Foreground="#22C55E" FontSize="12" TextWrapping="Wrap"/>
+
+                        <Button Content="💾  Save Store Settings" Command="{Binding SaveStoreSettingsCommand}"
+                                HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Padding="12"
+                                Background="#2563EB" Foreground="White" FontWeight="Bold" CornerRadius="8"/>
+                    </StackPanel>
+                </Border>
+
+                <!-- RIGHT: USER MANAGEMENT -->
+                <Border Grid.Column="1" Background="#1E293B" BorderBrush="#334155" BorderThickness="1" CornerRadius="10" Padding="22">
+                    <Grid RowDefinitions="Auto,*,Auto" RowSpacing="14">
+                        <TextBlock Grid.Row="0" Text="👥 User &amp; Cashier Accounts" FontSize="18" FontWeight="Bold" Foreground="#F8FAFC"/>
+
+                        <!-- Existing Users List -->
+                        <ListBox Grid.Row="1" ItemsSource="{Binding UsersList}" Background="#0F172A" CornerRadius="8" Padding="6">
+                            <ListBox.Styles>
+                                <Style Selector="ListBoxItem">
+                                    <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+                                    <Setter Property="Padding" Value="8,6"/>
+                                </Style>
+                            </ListBox.Styles>
+                            <ListBox.ItemTemplate>
+                                <DataTemplate>
+                                    <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8">
+                                        <StackPanel Grid.Column="0" VerticalAlignment="Center">
+                                            <TextBlock Text="{Binding FullName}" FontWeight="Bold" Foreground="#F8FAFC" FontSize="13"/>
+                                            <TextBlock Foreground="#94A3B8" FontSize="11">
+                                                <Run Text="{Binding Username}"/>
+                                                <Run Text=" • "/>
+                                                <Run Text="{Binding Role}"/>
+                                            </TextBlock>
+                                        </StackPanel>
+                                        <Button Grid.Column="1" Content="Edit" Padding="10,4" FontSize="11" Background="#334155" Foreground="White" CornerRadius="6"
+                                                Command="{Binding $parent[Window].((vm:MainViewModel)DataContext).EditUserCommand}" CommandParameter="{Binding}"/>
+                                        <Button Grid.Column="2" Content="✕" Padding="8,4" FontSize="11" Background="#7F1D1D" Foreground="White" CornerRadius="6"
+                                                Command="{Binding $parent[Window].((vm:MainViewModel)DataContext).DeleteUserCommand}" CommandParameter="{Binding}"/>
+                                    </Grid>
+                                </DataTemplate>
+                            </ListBox.ItemTemplate>
+                        </ListBox>
+
+                        <!-- Add / Edit User Form -->
+                        <StackPanel Grid.Row="2" Spacing="10">
+                            <Grid ColumnDefinitions="*,*" ColumnSpacing="10">
+                                <StackPanel Grid.Column="0" Spacing="4">
+                                    <TextBlock Text="Full Name *" Foreground="#94A3B8" FontSize="12"/>
+                                    <TextBox Text="{Binding UserFullName}" PlaceholderText="e.g. Kasun Perera"/>
+                                </StackPanel>
+                                <StackPanel Grid.Column="1" Spacing="4">
+                                    <TextBlock Text="Role" Foreground="#94A3B8" FontSize="12"/>
+                                    <ComboBox ItemsSource="{Binding UserRoles}" SelectedItem="{Binding SelectedUserRole}" HorizontalAlignment="Stretch"/>
+                                </StackPanel>
+                            </Grid>
+
+                            <Grid ColumnDefinitions="*,*" ColumnSpacing="10">
+                                <StackPanel Grid.Column="0" Spacing="4">
+                                    <TextBlock Text="Username *" Foreground="#94A3B8" FontSize="12"/>
+                                    <TextBox Text="{Binding UserUsername}" PlaceholderText="e.g. kasun"/>
+                                </StackPanel>
+                                <StackPanel Grid.Column="1" Spacing="4">
+                                    <TextBlock Text="Password *" Foreground="#94A3B8" FontSize="12"/>
+                                    <TextBox Text="{Binding UserPassword}" PlaceholderText="Enter password"/>
+                                </StackPanel>
+                            </Grid>
+
+                            <TextBlock Text="{Binding UserStatus}" Foreground="#38BDF8" FontSize="12" TextWrapping="Wrap"/>
+
+                            <Grid ColumnDefinitions="*,110" ColumnSpacing="8">
+                                <Button Grid.Column="0" Content="💾 Save User" Command="{Binding SaveUserCommand}"
+                                        HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Padding="10"
+                                        Background="#16A34A" Foreground="White" FontWeight="Bold" CornerRadius="8"/>
+                                <Button Grid.Column="1" Content="Clear" Command="{Binding ClearUserFormCommand}"
+                                        HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Padding="10"
+                                        Background="#334155" Foreground="White" CornerRadius="8"/>
+                            </Grid>
+                        </StackPanel>
+                    </Grid>
+                </Border>
             </Grid>
 
         </Grid>

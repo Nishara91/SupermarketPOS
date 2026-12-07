@@ -41,6 +41,7 @@ public partial class MainViewModel : ViewModelBase
     [ObservableProperty] private bool _isInventoryVisible;
     [ObservableProperty] private bool _isSalesVisible;
     [ObservableProperty] private bool _isReportsVisible;
+    [ObservableProperty] private bool _isSettingsVisible;
 
     // --- Dashboard Stats ---
     [ObservableProperty] private int _totalProductsCount;
@@ -92,6 +93,23 @@ public partial class MainViewModel : ViewModelBase
     [ObservableProperty] private int _reportTotalInvoices;
     [ObservableProperty] private string _exportStatus = string.Empty;
     public ObservableCollection<TopProductReport> TopSellingProducts { get; } = new();
+
+    // --- Store Settings & Users State ---
+    [ObservableProperty] private string _storeName = string.Empty;
+    [ObservableProperty] private string _storeAddress = string.Empty;
+    [ObservableProperty] private string _storePhone = string.Empty;
+    [ObservableProperty] private string _storeFooter = string.Empty;
+    [ObservableProperty] private string _settingsStatus = string.Empty;
+
+    [ObservableProperty] private int _editingUserId;
+    [ObservableProperty] private string _userFullName = string.Empty;
+    [ObservableProperty] private string _userUsername = string.Empty;
+    [ObservableProperty] private string _userPassword = string.Empty;
+    [ObservableProperty] private string _selectedUserRole = "Cashier";
+    [ObservableProperty] private string _userStatus = string.Empty;
+
+    public ObservableCollection<string> UserRoles { get; } = new() { "Cashier", "Admin" };
+    public ObservableCollection<User> UsersList { get; } = new();
 
     public MainViewModel()
     {
@@ -258,6 +276,7 @@ public partial class MainViewModel : ViewModelBase
         IsInventoryVisible = page == "Inventory";
         IsSalesVisible = page == "Sales";
         IsReportsVisible = page == "Reports";
+        IsSettingsVisible = page == "Settings";
 
         CurrentPageTitle = page switch
         {
@@ -266,6 +285,7 @@ public partial class MainViewModel : ViewModelBase
             "Inventory" => "Inventory & Stock Management",
             "Sales" => "Sales History & Invoices",
             "Reports" => "Analytics & Profit Reports",
+            "Settings" => "Store Settings & User Management",
             _ => "Supermarket POS"
         };
 
@@ -274,6 +294,7 @@ public partial class MainViewModel : ViewModelBase
         if (IsInventoryVisible) LoadInventory();
         if (IsSalesVisible) LoadSalesHistory();
         if (IsReportsVisible) LoadReports();
+        if (IsSettingsVisible) LoadSettingsAndUsers();
     }
 
     // --- POS Commands ---
@@ -684,6 +705,146 @@ public partial class MainViewModel : ViewModelBase
         ProdDiscountPercent = "0";
         ProdStockQty = string.Empty;
         ProdMinStock = "10";
+    }
+
+    // --- Store Settings & User Management Commands ---
+    private void LoadSettingsAndUsers()
+    {
+        using var db = new AppDbContext();
+        db.Database.EnsureCreated();
+
+        var store = db.StoreSettings.FirstOrDefault();
+        if (store == null)
+        {
+            store = new StoreSetting();
+            db.StoreSettings.Add(store);
+            db.SaveChanges();
+        }
+
+        StoreName = store.StoreName;
+        StoreAddress = store.Address;
+        StorePhone = store.Phone;
+        StoreFooter = store.FooterMessage;
+        SettingsStatus = string.Empty;
+
+        UsersList.Clear();
+        foreach (var u in db.Users.OrderBy(u => u.Id).ToList()) UsersList.Add(u);
+        UserStatus = string.Empty;
+    }
+
+    [RelayCommand]
+    private void SaveStoreSettings()
+    {
+        if (string.IsNullOrWhiteSpace(StoreName))
+        {
+            SettingsStatus = "⚠️ Store Name එක අනිවාර්යයි!";
+            return;
+        }
+
+        using var db = new AppDbContext();
+        var store = db.StoreSettings.FirstOrDefault();
+        if (store == null)
+        {
+            store = new StoreSetting();
+            db.StoreSettings.Add(store);
+        }
+
+        store.StoreName = StoreName.Trim();
+        store.Address = StoreAddress.Trim();
+        store.Phone = StorePhone.Trim();
+        store.FooterMessage = StoreFooter.Trim();
+        db.SaveChanges();
+
+        SettingsStatus = "✅ Store Settings Saved! (Next receipt will use these details)";
+    }
+
+    [RelayCommand]
+    private void SaveUser()
+    {
+        if (string.IsNullOrWhiteSpace(UserFullName) || string.IsNullOrWhiteSpace(UserUsername) || string.IsNullOrWhiteSpace(UserPassword))
+        {
+            UserStatus = "⚠️ Full Name, Username, සහ Password අනිවාර්යයි!";
+            return;
+        }
+
+        using var db = new AppDbContext();
+        bool exists = db.Users.Any(u => u.Username.ToLower() == UserUsername.Trim().ToLower() && u.Id != EditingUserId);
+        if (exists)
+        {
+            UserStatus = $"❌ Username '{UserUsername}' දැනටමත් තියෙනවා!";
+            return;
+        }
+
+        if (EditingUserId == 0)
+        {
+            db.Users.Add(new User
+            {
+                FullName = UserFullName.Trim(),
+                Username = UserUsername.Trim(),
+                PasswordHash = UserPassword.Trim(),
+                Role = SelectedUserRole
+            });
+            UserStatus = $"✅ Added user: {UserUsername}";
+        }
+        else
+        {
+            var existing = db.Users.FirstOrDefault(u => u.Id == EditingUserId);
+            if (existing != null)
+            {
+                existing.FullName = UserFullName.Trim();
+                existing.Username = UserUsername.Trim();
+                existing.PasswordHash = UserPassword.Trim();
+                existing.Role = SelectedUserRole;
+                UserStatus = $"✅ Updated user: {UserUsername}";
+            }
+        }
+
+        db.SaveChanges();
+        ClearUserForm();
+        LoadSettingsAndUsers();
+    }
+
+    [RelayCommand]
+    private void EditUser(User user)
+    {
+        if (user == null) return;
+        EditingUserId = user.Id;
+        UserFullName = user.FullName;
+        UserUsername = user.Username;
+        UserPassword = user.PasswordHash;
+        SelectedUserRole = user.Role;
+        UserStatus = $"✏️ Editing: {user.Username}";
+    }
+
+    [RelayCommand]
+    private void DeleteUser(User user)
+    {
+        if (user == null) return;
+        if (user.Id == _currentUserId)
+        {
+            UserStatus = "❌ දැනට log වෙලා ඉන්න account එක delete කරන්න බෑ!";
+            return;
+        }
+
+        using var db = new AppDbContext();
+        var existing = db.Users.FirstOrDefault(u => u.Id == user.Id);
+        if (existing != null)
+        {
+            db.Users.Remove(existing);
+            db.SaveChanges();
+            UserStatus = $"🗑️ Deleted user: {user.Username}";
+            LoadSettingsAndUsers();
+        }
+    }
+
+    [RelayCommand]
+    private void ClearUserForm()
+    {
+        EditingUserId = 0;
+        UserFullName = string.Empty;
+        UserUsername = string.Empty;
+        UserPassword = string.Empty;
+        SelectedUserRole = "Cashier";
     }
 
     private decimal CalculateDiscountAmount(decimal subTotal)

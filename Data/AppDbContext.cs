@@ -12,6 +12,7 @@ public class AppDbContext : DbContext
     public DbSet<User> Users { get; set; }
     public DbSet<Sale> Sales { get; set; }
     public DbSet<SaleItem> SaleItems { get; set; }
+    public DbSet<StoreSetting> StoreSettings { get; set; }
 
     protected override void OnConfiguring(DbContextOptionsBuilder optionsBuilder)
     {
@@ -44,5 +45,14 @@ public class AppDbContext : DbContext
             new Product { Id = 3, Barcode = "1003", Name = "Red Rice 1kg", CategoryId = 1, CostPrice = 210, SellingPrice = 240, StockQty = 8, MinStockAlert = 15, IsLooseItem = true },
             new Product { Id = 4, Barcode = "1004", Name = "Coca-Cola 1.5L", CategoryId = 2, CostPrice = 340, SellingPrice = 400, StockQty = 35, MinStockAlert = 10 }
         );
+
+        modelBuilder.Entity<StoreSetting>().HasData(new StoreSetting
+        {
+            Id = 1,
+            StoreName = "SUPERMARKET POS PRO",
+            Address = "No. 123, Main Street, Colombo",
+            Phone = "011-2345678",
+            FooterMessage = "Thank you for shopping with us! Come again!"
+        });
     }
 }
