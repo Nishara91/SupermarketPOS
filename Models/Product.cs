@@ -11,6 +11,7 @@ public class Product
     public Category? Category { get; set; }
     public decimal CostPrice { get; set; }
     public decimal SellingPrice { get; set; }
+    public decimal DiscountPercent { get; set; } = 0;
     public decimal StockQty { get; set; } // Loose items (kg/g) වලට decimal දැම්මා
     public decimal MinStockAlert { get; set; } = 10;
     public DateTime? ExpiryDate { get; set; }

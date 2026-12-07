@@ -52,6 +52,7 @@ public partial class MainViewModel : ViewModelBase
     [ObservableProperty] private string _statusMessage = "Ready. Scan barcode (1001, 1002, 1003, 1004)";
     [ObservableProperty] private decimal _subTotal;
     [ObservableProperty] private string _discountInput = "0";
+    [ObservableProperty] private string _discountPercentInput = "0";
     [ObservableProperty] private decimal _grandTotal;
     [ObservableProperty] private string _paidInput = string.Empty;
     [ObservableProperty] private decimal _balanceAmount;
@@ -62,9 +63,9 @@ public partial class MainViewModel : ViewModelBase
     public ObservableCollection<Sale> SalesHistory { get; } = new();
 
     // --- Touch POS Tiles State ---
-public ObservableCollection<Product> PosProducts { get; } = new();
+    public ObservableCollection<Product> PosProducts { get; } = new();
 
-        // --- Hold & Recall Bill State ---
+    // --- Hold & Recall Bill State ---
     [ObservableProperty] private bool _isHeldBillsOpen;
     [ObservableProperty] private int _heldBillsCount;
     public ObservableCollection<HeldBill> HeldBills { get; } = new();
@@ -75,6 +76,7 @@ public ObservableCollection<Product> PosProducts { get; } = new();
     [ObservableProperty] private string _prodBarcode = string.Empty;
     [ObservableProperty] private string _prodName = string.Empty;
     [ObservableProperty] private Category? _selectedCategory;
+    [ObservableProperty] private string _prodDiscountPercent = "0";
     [ObservableProperty] private string _prodCostPrice = string.Empty;
     [ObservableProperty] private string _prodSellingPrice = string.Empty;
     [ObservableProperty] private string _prodStockQty = string.Empty;
@@ -98,6 +100,7 @@ public ObservableCollection<Product> PosProducts { get; } = new();
     }
 
     partial void OnDiscountInputChanged(string value) => RecalculateTotal();
+    partial void OnDiscountPercentInputChanged(string value) => RecalculateTotal();
     partial void OnPaidInputChanged(string value) => RecalculateBalance();
     partial void OnInventorySearchTextChanged(string value) => LoadInventory();
 
@@ -299,6 +302,7 @@ public ObservableCollection<Product> PosProducts { get; } = new();
                 Barcode = product.Barcode,
                 Name = product.Name,
                 UnitPrice = product.SellingPrice,
+                DiscountPercent = product.DiscountPercent,
                 Quantity = 1
             });
         }
@@ -308,80 +312,80 @@ public ObservableCollection<Product> PosProducts { get; } = new();
         BarcodeInput = string.Empty;
     }
 
-[RelayCommand]
-private void FilterPosCategory(object? categoryIdObj)
-{
-    int categoryId = 0;
-    if (categoryIdObj != null) int.TryParse(categoryIdObj.ToString(), out categoryId);
-
-    using var db = new AppDbContext();
-    var query = db.Products.AsQueryable();
-    if (categoryId > 0)
+    [RelayCommand]
+    private void FilterPosCategory(object? categoryIdObj)
     {
-        query = query.Where(p => p.CategoryId == categoryId);
-    }
+        int categoryId = 0;
+        if (categoryIdObj != null) int.TryParse(categoryIdObj.ToString(), out categoryId);
 
-    PosProducts.Clear();
-    foreach (var prod in query.OrderBy(p => p.Name).ToList())
-    {
-        PosProducts.Add(prod);
-    }
-}
-
-[RelayCommand]
-private void TapProductTile(Product product)
-{
-    if (product == null) return;
-
-    var existingItem = CartItems.FirstOrDefault(c => c.ProductId == product.Id);
-    if (existingItem != null)
-    {
-        existingItem.Quantity++;
-    }
-    else
-    {
-        CartItems.Add(new CartItem
+        using var db = new AppDbContext();
+        var query = db.Products.AsQueryable();
+        if (categoryId > 0)
         {
-            ProductId = product.Id,
-            Barcode = product.Barcode,
-            Name = product.Name,
-            UnitPrice = product.SellingPrice,
-            Quantity = 1
-        });
+            query = query.Where(p => p.CategoryId == categoryId);
+        }
+
+        PosProducts.Clear();
+        foreach (var prod in query.OrderBy(p => p.Name).ToList())
+        {
+            PosProducts.Add(prod);
+        }
     }
 
-    RecalculateTotal();
-    StatusMessage = $"✅ Added: {product.Name}";
-}
+    [RelayCommand]
+    private void TapProductTile(Product product)
+    {
+        if (product == null) return;
 
-[RelayCommand]
-private void NumpadPress(string key)
-{
-    if (key == "C")
-    {
-        PaidInput = string.Empty;
-    }
-    else if (key == "BACK")
-    {
-        if (!string.IsNullOrEmpty(PaidInput))
-            PaidInput = PaidInput[..^1];
-    }
-    else if (key == "EXACT")
-    {
-        PaidInput = GrandTotal.ToString("0.##");
-    }
-    else
-    {
-        PaidInput += key;
-    }
-}
+        var existingItem = CartItems.FirstOrDefault(c => c.ProductId == product.Id);
+        if (existingItem != null)
+        {
+            existingItem.Quantity++;
+        }
+        else
+        {
+            CartItems.Add(new CartItem
+            {
+                ProductId = product.Id,
+                Barcode = product.Barcode,
+                Name = product.Name,
+                UnitPrice = product.SellingPrice,
+                DiscountPercent = product.DiscountPercent,
+                Quantity = 1
+            });
+        }
 
-[RelayCommand]
-private void QuickCash(string amount)
-{
-    PaidInput = amount;
-}
+        RecalculateTotal();
+        StatusMessage = $"✅ Added: {product.Name}";
+    }
 
+    [RelayCommand]
+    private void NumpadPress(string key)
+    {
+        if (key == "C")
+        {
+            PaidInput = string.Empty;
+        }
+        else if (key == "BACK")
+        {
+            if (!string.IsNullOrEmpty(PaidInput))
+                PaidInput = PaidInput[..^1];
+        }
+        else if (key == "EXACT")
+        {
+            PaidInput = GrandTotal.ToString("0.##");
+        }
+        else
+        {
+            PaidInput += key;
+        }
+    }
+
+    [RelayCommand]
+    private void QuickCash(string amount)
+    {
+        PaidInput = amount;
+    }
 
     [RelayCommand]
     private void IncreaseQty(CartItem item)
@@ -414,87 +418,91 @@ private void QuickCash(string amount)
     {
         CartItems.Clear();
         DiscountInput = "0";
+        DiscountPercentInput = "0";
         PaidInput = string.Empty;
         RecalculateTotal();
         StatusMessage = "Bill cleared. Ready for next customer.";
     }
 
     [RelayCommand]
-private void HoldBill()
-{
-    if (CartItems.Count == 0)
+    private void HoldBill()
     {
-        StatusMessage = "⚠️ Hold කරන්න බඩු මුකුත් Bill එකේ නෑ!";
-        return;
+        if (CartItems.Count == 0)
+        {
+            StatusMessage = "⚠️ Hold කරන්න බඩු මුකුත් Bill එකේ නෑ!";
+            return;
+        }
+
+        var held = new HeldBill
+        {
+            HoldId = $"HOLD-{DateTime.Now:HHmmss}",
+            HoldTime = DateTime.Now,
+            DiscountInput = DiscountInput,
+            DiscountPercentInput = DiscountPercentInput,
+            Items = CartItems.ToList()
+        };
+
+        HeldBills.Insert(0, held);
+        HeldBillsCount = HeldBills.Count;
+
+        CartItems.Clear();
+        DiscountInput = "0";
+        DiscountPercentInput = "0";
+        PaidInput = string.Empty;
+        RecalculateTotal();
+
+        StatusMessage = $"⏸ Bill Held ({held.HoldId}). Ready for next customer.";
     }
 
-    var held = new HeldBill
+    [RelayCommand]
+    private void OpenHeldBills()
     {
-        HoldId = $"HOLD-{DateTime.Now:HHmmss}",
-        HoldTime = DateTime.Now,
-        DiscountInput = DiscountInput,
-        Items = CartItems.ToList()
-    };
-
-    HeldBills.Insert(0, held);
-    HeldBillsCount = HeldBills.Count;
-
-    CartItems.Clear();
-    DiscountInput = "0";
-    PaidInput = string.Empty;
-    RecalculateTotal();
-
-    StatusMessage = $"⏸ Bill Held ({held.HoldId}). Ready for next customer.";
-}
-
-[RelayCommand]
-private void OpenHeldBills()
-{
-    if (HeldBills.Count == 0)
-    {
-        StatusMessage = "ℹ️ දැනට Hold කරපු Bills මුකුත් නෑ.";
-        return;
+        if (HeldBills.Count == 0)
+        {
+            StatusMessage = "ℹ️ දැනට Hold කරපු Bills මුකුත් නෑ.";
+            return;
+        }
+        IsHeldBillsOpen = true;
     }
-    IsHeldBillsOpen = true;
-}
 
-[RelayCommand]
-private void CloseHeldBills() => IsHeldBillsOpen = false;
+    [RelayCommand]
+    private void CloseHeldBills() => IsHeldBillsOpen = false;
 
-[RelayCommand]
-private void RecallBill(HeldBill held)
-{
-    if (held == null) return;
-
-    if (CartItems.Count > 0)
+    [RelayCommand]
+    private void RecallBill(HeldBill held)
     {
-        StatusMessage = "⚠️ දැනට තියෙන Bill එක Clear හෝ Hold කරලා ඉන්න!";
+        if (held == null) return;
+
+        if (CartItems.Count > 0)
+        {
+            StatusMessage = "⚠️ දැනට තියෙන Bill එක Clear හෝ Hold කරලා ඉන්න!";
+            IsHeldBillsOpen = false;
+            return;
+        }
+
+        CartItems.Clear();
+        foreach (var item in held.Items) CartItems.Add(item);
+
+        DiscountInput = held.DiscountInput;
+        DiscountPercentInput = held.DiscountPercentInput;
+        PaidInput = string.Empty;
+        RecalculateTotal();
+
+        HeldBills.Remove(held);
+        HeldBillsCount = HeldBills.Count;
         IsHeldBillsOpen = false;
-        return;
+
+        StatusMessage = $"📂 Recalled Bill: {held.HoldId}";
     }
 
-    CartItems.Clear();
-    foreach (var item in held.Items) CartItems.Add(item);
-
-    DiscountInput = held.DiscountInput;
-    PaidInput = string.Empty;
-    RecalculateTotal();
-
-    HeldBills.Remove(held);
-    HeldBillsCount = HeldBills.Count;
-    IsHeldBillsOpen = false;
-
-    StatusMessage = $"📂 Recalled Bill: {held.HoldId}";
-}
-
-[RelayCommand]
-private void DeleteHeldBill(HeldBill held)
-{
-    if (held == null) return;
-    HeldBills.Remove(held);
-    HeldBillsCount = HeldBills.Count;
-    if (HeldBills.Count == 0) IsHeldBillsOpen = false;
-}
+    [RelayCommand]
+    private void DeleteHeldBill(HeldBill held)
+    {
+        if (held == null) return;
+        HeldBills.Remove(held);
+        HeldBillsCount = HeldBills.Count;
+        if (HeldBills.Count == 0) IsHeldBillsOpen = false;
+    }
 
     [RelayCommand]
     private void CompleteSale()
@@ -505,7 +513,7 @@ private void DeleteHeldBill(HeldBill held)
             return;
         }
 
-        decimal.TryParse(DiscountInput, out decimal discount);
+        decimal discount = CalculateDiscountAmount(SubTotal);
         decimal.TryParse(PaidInput, out decimal paid);
 
         if (SelectedPaymentMethod == "Card" && paid == 0) paid = GrandTotal;
@@ -549,10 +557,12 @@ private void DeleteHeldBill(HeldBill held)
 
         db.Sales.Add(sale);
         db.SaveChanges();
-            ReceiptService.GenerateAndOpenReceipt(sale, CurrentUserName);
+        ReceiptService.GenerateAndOpenReceipt(sale, CurrentUserName);
+
         decimal change = sale.Balance;
         CartItems.Clear();
         DiscountInput = "0";
+        DiscountPercentInput = "0";
         PaidInput = string.Empty;
         RecalculateTotal();
         LoadDashboardStats();
@@ -560,12 +570,12 @@ private void DeleteHeldBill(HeldBill held)
         StatusMessage = $"🎉 Sale Saved ({invoiceNo})! Balance: Rs. {change:N2}";
     }
 
-            [RelayCommand]
-        private void PrintReceipt(Sale sale)
-        {
-            if (sale == null) return;
-            ReceiptService.GenerateAndOpenReceipt(sale, CurrentUserName);
-        }
+    [RelayCommand]
+    private void PrintReceipt(Sale sale)
+    {
+        if (sale == null) return;
+        ReceiptService.GenerateAndOpenReceipt(sale, CurrentUserName);
+    }
 
     // --- Inventory Commands ---
     [RelayCommand]
@@ -579,6 +589,7 @@ private void DeleteHeldBill(HeldBill held)
 
         decimal.TryParse(ProdCostPrice, out decimal cost);
         decimal.TryParse(ProdSellingPrice, out decimal selling);
+        decimal.TryParse(ProdDiscountPercent, out decimal itemDiscount);
         decimal.TryParse(ProdStockQty, out decimal stock);
         decimal.TryParse(ProdMinStock, out decimal minStock);
 
@@ -600,6 +611,7 @@ private void DeleteHeldBill(HeldBill held)
                 CategoryId = SelectedCategory?.Id ?? 1,
                 CostPrice = cost,
                 SellingPrice = selling,
+                DiscountPercent = itemDiscount,
                 StockQty = stock,
                 MinStockAlert = minStock
             });
@@ -615,6 +627,7 @@ private void DeleteHeldBill(HeldBill held)
                 existing.CategoryId = SelectedCategory?.Id ?? 1;
                 existing.CostPrice = cost;
                 existing.SellingPrice = selling;
+                existing.DiscountPercent = itemDiscount;
                 existing.StockQty = stock;
                 existing.MinStockAlert = minStock;
                 InventoryStatus = $"✅ Updated product: {ProdName}";
@@ -637,6 +650,7 @@ private void DeleteHeldBill(HeldBill held)
         SelectedCategory = CategoriesList.FirstOrDefault(c => c.Id == product.CategoryId) ?? CategoriesList.FirstOrDefault();
         ProdCostPrice = product.CostPrice.ToString();
         ProdSellingPrice = product.SellingPrice.ToString();
+        ProdDiscountPercent = product.DiscountPercent.ToString();
         ProdStockQty = product.StockQty.ToString();
         ProdMinStock = product.MinStockAlert.ToString();
         InventoryStatus = $"✏️ Editing: {product.Name}";
@@ -667,17 +681,28 @@ private void DeleteHeldBill(HeldBill held)
         SelectedCategory = CategoriesList.FirstOrDefault();
         ProdCostPrice = string.Empty;
         ProdSellingPrice = string.Empty;
+        ProdDiscountPercent = "0";
         ProdStockQty = string.Empty;
         ProdMinStock = "10";
+    }
+
+    private decimal CalculateDiscountAmount(decimal subTotal)
+    {
+        decimal.TryParse(DiscountInput, out decimal fixedDiscount);
+        decimal.TryParse(DiscountPercentInput, out decimal percent);
+
+        decimal percentDiscount = subTotal * (percent / 100m);
+        decimal totalDiscount = fixedDiscount + percentDiscount;
+
+        if (totalDiscount < 0) totalDiscount = 0;
+        if (totalDiscount > subTotal) totalDiscount = subTotal;
+        return Math.Round(totalDiscount, 2);
     }
 
     private void RecalculateTotal()
     {
         SubTotal = CartItems.Sum(i => i.LineTotal);
-        decimal.TryParse(DiscountInput, out decimal discount);
-        if (discount < 0) discount = 0;
-        if (discount > SubTotal) discount = SubTotal;
-
+        decimal discount = CalculateDiscountAmount(SubTotal);
         GrandTotal = SubTotal - discount;
         RecalculateBalance();
     }
